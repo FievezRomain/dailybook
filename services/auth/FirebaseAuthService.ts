@@ -5,7 +5,6 @@ import {
   sendEmailVerification as firebaseSendEmailVerification,
   sendPasswordResetEmail as firebaseSendPasswordResetEmail,
   updateProfile as firebaseUpdateProfile,
-  updateEmail as firebaseUpdateEmail,
   updatePassword as firebaseUpdatePassword,
   deleteUser as firebaseDeleteUser,
   reauthenticateWithCredential,
@@ -65,18 +64,6 @@ class FirebaseAuthService implements IAuthService {
 
   async sendPasswordResetEmail(email: string): Promise<void> {
     await firebaseSendPasswordResetEmail(getFirebaseAuth(), email);
-  }
-
-  async updateProfile(updates: { displayName?: string; photoURL?: string }): Promise<void> {
-    const user = getFirebaseAuth().currentUser;
-    if (!user) return;
-    await firebaseUpdateProfile(user, updates);
-  }
-
-  async updateEmail(newEmail: string): Promise<void> {
-    const user = getFirebaseAuth().currentUser;
-    if (!user) return;
-    await firebaseUpdateEmail(user, newEmail);
   }
 
   async updatePassword(newPassword: string): Promise<void> {
