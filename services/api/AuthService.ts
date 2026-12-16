@@ -23,6 +23,14 @@ export async function updateMe(user: UpdateUserPayload): Promise<UserProfile> {
   return getMe();
 }
 
+export async function requestEmailChange(newEmail: string): Promise<void> {
+  await httpClient.post('/users/me/email-change', { newEmail });
+}
+
+export async function confirmEmailChange(code: string): Promise<void> {
+  await httpClient.post('/users/me/email-change/confirm', { code });
+}
+
 export async function updateNotificationPreferences(dailyReminderEnabled: boolean): Promise<{ daily_reminder_enabled: boolean }> {
   const response = await httpClient.patch('/users/me/notification-preferences', { dailyReminderEnabled });
   return response.data;

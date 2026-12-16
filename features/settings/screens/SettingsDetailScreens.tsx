@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Alert, Linking, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Constants from 'expo-constants';
 import { Avatar, Banner, BottomBar, Button, Dialog, PasswordField, RootScreen, Switch, TextField, TopBar } from '../../../shared/components/ui';
@@ -10,7 +10,7 @@ import { useThemeStore } from '../../../stores/useThemeStore';
 import { useAppTheme } from '../../../theme/useAppTheme';
 import { radii, spacing, typography } from '../../../theme/scales';
 import { FileService } from '../../../services/api/FileService';
-import { updateMe } from '../../../services/api/AuthService';
+import { confirmEmailChange, requestEmailChange, updateMe } from '../../../services/api/AuthService';
 import { authService } from '../../../services/auth/FirebaseAuthService';
 import { SettingsRow } from '../components/SettingsRow';
 import { STORAGE_TEXT_LIMITS } from '../../../business/validators/storageLimits';
@@ -27,8 +27,67 @@ export function SettingsProfileScreen(props: BaseProps) {
   const user = useAuthStore((s) => s.user); const firebasePhotoUrl = useAuthStore((s) => s.firebaseUser?.photoURL); const setUser = useAuthStore((s) => s.setUser); const [name, setName] = useState(user?.prenom ?? ''); const [email, setEmail] = useState(user?.email ?? ''); const [imageUrl, setImageUrl] = useState<string>(); const [imageDraft, setImageDraft] = useState<{ uri: string; filename: string; mime: string }>(); const [saving, setSaving] = useState(false); const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string }>();
   useEffect(() => { if (user?.filename && user.id) void FileService.getDownloadUrl(user.filename, 'user', user.id).then(setImageUrl).catch(() => undefined); }, [user?.filename, user?.id]);
   const pickImage = async () => { const permission = await ImagePicker.requestMediaLibraryPermissionsAsync(); if (!permission.granted) return; const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.8 }); if (result.canceled) return; const asset = result.assets[0]; setImageDraft({ uri: asset.uri, filename: asset.fileName || `profil-${Date.now()}.jpg`, mime: asset.mimeType || 'image/jpeg' }); setImageUrl(asset.uri); };
-  const save = async () => { if (!user || !name.trim() || !email.trim()) return; setSaving(true); setFeedback(undefined); try { let filename = user.filename; if (imageDraft) filename = await FileService.upload(imageDraft.uri, imageDraft.filename, imageDraft.mime, 'user', user.id); if (email.trim() !== user.email) await authService.updateEmail(email.trim()); await authService.updateProfile({ displayName: name.trim(), photoURL: imageUrl }); const profile = await updateMe({ prenom: name.trim(), newEmail: email.trim() !== user.email ? email.trim() : undefined, image: filename }); setUser({ ...profile, subscription: user.subscription }); setImageDraft(undefined); setFeedback({ tone: 'success', message: 'Vos informations ont été enregistrées.' }); } catch { setFeedback({ tone: 'error', message: 'Le profil n’a pas pu être mis à jour. Réessayez.' }); } finally { setSaving(false); } };
-  return <SettingsScreen {...props} title="Profil" subtitle="Informations utilisées dans Vasco">{feedback ? <Banner title={feedback.tone === 'success' ? 'Profil enregistré' : 'Action impossible'} message={feedback.message} tone={feedback.tone} /> : null}<View style={{ alignItems: 'center', gap: spacing.sm }}><Avatar initials={getInitials(name)} imageUrl={imageUrl} fallbackImageUrl={firebasePhotoUrl} accessibilityLabel="Photo de profil" size={92} /><Button label="Modifier la photo" variant="ghost" fullWidth onPress={() => void pickImage()} /></View><TextField label="Nom" value={name} onChangeText={setName} maxLength={STORAGE_TEXT_LIMITS.accountFirstName} autoCapitalize="words" /><TextField label="Adresse e-mail" value={email} onChangeText={setEmail} maxLength={STORAGE_TEXT_LIMITS.accountEmail} keyboardType="email-address" autoCapitalize="none" />{user?.subscription_date_fin ? <InfoPanel title="Fin de l’abonnement" message={`Valable jusqu’au ${formatSubscriptionEndDate(user.subscription_date_fin)}`} /> : null}<Button label="Enregistrer" loading={saving} fullWidth onPress={() => void save()} /></SettingsScreen>;
+  const [pendingEmail, setPendingEmail] = useState('');
+  const [code, setCode] = useState('');
+  const signOutUser = useAuthStore((s) => s.signOutUser);
+  const save = async () => {
+    if (!user || !name.trim() || !email.trim()) return;
+    setSaving(true);
+    setFeedback(undefined);
+    try {
+      if (pendingEmail) {
+        await confirmEmailChange(code.trim());
+        setPendingEmail('');
+        setCode('');
+        Alert.alert('Adresse e-mail modifiée', 'Reconnectez-vous avec votre nouvelle adresse.', [
+          { text: 'Continuer', onPress: () => void signOutUser() },
+        ], { cancelable: false });
+        return;
+      }
+
+      const newName = name.trim();
+      const newEmail = email.trim().toLowerCase();
+      if (newName !== user.prenom || imageDraft) {
+        const image = imageDraft
+          ? await FileService.upload(imageDraft.uri, imageDraft.filename, imageDraft.mime, 'user', user.id)
+          : undefined;
+        const profile = await updateMe({
+          ...(newName !== user.prenom ? { prenom: newName } : {}),
+          ...(image ? { image } : {}),
+        });
+        setUser(profile);
+        setImageDraft(undefined);
+      }
+      if (newEmail !== user.email) {
+        await requestEmailChange(newEmail);
+        setPendingEmail(newEmail);
+        setFeedback({ tone: 'success', message: 'Saisissez le code envoyé à votre nouvelle adresse.' });
+      } else {
+        setFeedback({ tone: 'success', message: 'Vos informations ont été enregistrées.' });
+      }
+    } catch (error) {
+      setFeedback({ tone: 'error', message: error instanceof Error ? error.message : 'Le profil n’a pas pu être mis à jour.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <SettingsScreen {...props} title="Profil" subtitle="Informations utilisées dans Vasco">
+      {feedback ? <Banner title={feedback.tone === 'success' ? 'Profil' : 'Action impossible'} message={feedback.message} tone={feedback.tone} /> : null}
+      <View style={{ alignItems: 'center', gap: spacing.sm }}>
+        <Avatar initials={getInitials(name)} imageUrl={imageUrl} fallbackImageUrl={firebasePhotoUrl} accessibilityLabel="Photo de profil" size={92} />
+        <Button label="Modifier la photo" variant="ghost" fullWidth disabled={!!pendingEmail || saving} onPress={() => void pickImage()} />
+      </View>
+      <TextField label="Nom" value={name} onChangeText={setName} maxLength={STORAGE_TEXT_LIMITS.accountFirstName} autoCapitalize="words" editable={!pendingEmail && !saving} />
+      <TextField label="Adresse e-mail" value={email} onChangeText={setEmail} maxLength={STORAGE_TEXT_LIMITS.accountEmail} keyboardType="email-address" autoCapitalize="none" editable={!pendingEmail && !saving} />
+      {pendingEmail ? (
+        <TextField label="Code de confirmation" value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false} />
+      ) : null}
+      {user?.subscription_date_fin ? <InfoPanel title="Fin de l’abonnement" message={`Valable jusqu’au ${formatSubscriptionEndDate(user.subscription_date_fin)}`} /> : null}
+      <Button label={pendingEmail ? 'Confirmer l’adresse' : 'Enregistrer'} loading={saving} disabled={!!pendingEmail && code.trim().length !== 24} fullWidth onPress={() => void save()} />
+      {pendingEmail ? <Button label="Changer l’adresse saisie" variant="ghost" disabled={saving} onPress={() => { setPendingEmail(''); setCode(''); setFeedback(undefined); }} /> : null}
+    </SettingsScreen>
+  );
 }
 
 export function SettingsAppearanceScreen(props: BaseProps) { const preference = useThemeStore((s) => s.preference); const setPreference = useThemeStore((s) => s.setPreference); return <SettingsScreen {...props} title="Apparence" subtitle="Adaptez Vasco à votre système"><SettingToggle title="Suivre le système" subtitle="Recommandé : utilise le réglage du téléphone" value={preference === 'system'} onChange={(v) => setPreference(v ? 'system' : 'light')} /><SettingToggle title="Mode sombre" subtitle="Disponible lorsque le système ne pilote pas le thème" value={preference === 'dark'} disabled={preference === 'system'} onChange={(v) => setPreference(v ? 'dark' : 'light')} /></SettingsScreen>; }

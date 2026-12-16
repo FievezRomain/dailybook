@@ -5,7 +5,6 @@ export type SessionPayload = {
 };
 
 export type UpdateUserPayload = {
-  newEmail?: string;
   prenom?: string;
-  image?: string;
+  image?: string | null;
 };

@@ -43,16 +43,6 @@ export interface IAuthService {
   sendPasswordResetEmail(email: string): Promise<void>;
 
   /**
-   * Met à jour le displayName et/ou la photoURL.
-   */
-  updateProfile(updates: { displayName?: string; photoURL?: string }): Promise<void>;
-
-  /**
-   * Met à jour l'adresse e-mail.
-   */
-  updateEmail(newEmail: string): Promise<void>;
-
-  /**
    * Met à jour le mot de passe.
    */
   updatePassword(newPassword: string): Promise<void>;
