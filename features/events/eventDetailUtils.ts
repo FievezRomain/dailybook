@@ -1,7 +1,7 @@
 import type { Event } from '../../models/Event';
 import { EXPENSE_CATEGORY_LIST } from './constants';
 import { getEventDetailsConfig } from './eventDetailsConfig';
-import { getRecurrenceLabel } from './eventCreationUtils';
+import { getRecurrenceLabel, getReminderLabel } from './eventCreationUtils';
 
 export interface EventDetailRow {
   label: string;
@@ -48,7 +48,7 @@ export function getEventDetailRows(event: Event, animalNames: readonly string[])
   if (supports('depense')) add('Dépense', event.depense, formatExpense);
   if (supports('categoriedepense')) add('Catégorie de dépense', source.categoriedepense, formatExpenseCategory);
   if (event.frequencevalue && event.frequencevalue !== 'none') add('Répétition', event.frequencevalue, (value) => getRecurrenceLabel(String(value)));
-  add('Rappel', event.optionnotif ?? event.optionnotification ?? event.notif);
+  add('Rappel', event.optionnotif ?? event.optionnotification ?? event.notif, (value) => getReminderLabel(String(value)));
   add('Rappel annuel', event.rappelnotification, formatAnnualReminder);
   if ((event.eventtype === 'soins' || event.eventtype === 'rdv') && event.todisplay !== undefined) add('Dossier médical', event.todisplay, formatMedicalVisibility);
   if (event.shared_groups?.length) add('Partagé avec', event.shared_groups, formatSharedGroups);

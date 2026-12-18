@@ -27,7 +27,7 @@ export type CreateEventPayload = {
   idparent?: number;
   frequencetype?: string;
   frequencevalue?: string;
-  notif?: string;
+  notif?: string | null;
   optionnotif?: string;
   rappelnotification?: string;
   expotoken?: string;
@@ -54,7 +54,11 @@ export type CreateEventPayload = {
   categoriedepense?: string;
 };
 
-export type UpdateEventPayload = CreateEventPayload & { id: number; update_scope?: EventUpdateScope };
+export type UpdateEventPayload = CreateEventPayload & {
+  id: number;
+  update_scope?: EventUpdateScope;
+  preserve_reminder?: boolean;
+};
 
 /** Payload pour la mise à jour partielle d'un événement (état, commentaire, note, dépense). */
 export type PatchEventPayload = {
