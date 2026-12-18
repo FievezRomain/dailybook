@@ -6,10 +6,11 @@ import { notificationService } from '../services/notifications/ExpoNotificationS
 import { openSession } from '../services/api/AuthService';
 import { logger } from '../services/logs/LoggerService';
 
-/** Reuse the existing foreground token synchronization to refresh paid access. */
-export function useForegroundSubscriptionSync(): void {
+/** Synchronize push registration and refresh paid access in the foreground. */
+export function useForegroundSubscriptionSync(canRequestPushPermission: boolean): void {
   const authenticated = useAuthStore((state) => state.isAuthenticated);
   const identity = useAuthStore((state) => state.firebaseUser);
+  const profileReady = useAuthStore((state) => Boolean(state.user));
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -20,13 +21,16 @@ export function useForegroundSubscriptionSync(): void {
     const currentSession = () => !disposed && useAuthStore.getState().isAuthenticated
       && useAuthStore.getState().firebaseUser === identity;
 
-    async function refresh() {
+    async function refresh(initial = false) {
       if (pending || !currentSession()) return;
       pending = true;
       try {
         // Missing notification permission must not block subscription refresh.
-        const expotoken = await notificationService.getToken().catch(() => undefined);
-        if (!currentSession()) return;
+        const tokenRequest = canRequestPushPermission && profileReady
+          ? notificationService.registerForPush()
+          : notificationService.getToken();
+        const expotoken = await tokenRequest.catch(() => undefined);
+        if (!currentSession() || (initial && !expotoken)) return;
         const result = await openSession({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, expotoken });
         if (!currentSession()) return;
         if (typeof result.subscription !== 'string') throw new Error('INVALID_SUBSCRIPTION_RESPONSE');
@@ -48,6 +52,7 @@ export function useForegroundSubscriptionSync(): void {
       previous = state;
       if (resumed) void refresh();
     });
+    if (canRequestPushPermission && profileReady && previous === 'active') void refresh(true);
     return () => { disposed = true; listener.remove(); };
-  }, [authenticated, identity, queryClient]);
+  }, [authenticated, canRequestPushPermission, identity, profileReady, queryClient]);
 }

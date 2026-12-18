@@ -59,6 +59,7 @@ function VascoApplication() {
 
 function App() {
   const [fontsLoaded, setFontsLoaded] = useState(false);
+  const [trackingPermissionChecked, setTrackingPermissionChecked] = useState(false);
   const initAuth = useAuthStore((state) => state.initAuth);
 
   useEffect(() => {
@@ -70,7 +71,7 @@ function App() {
       'Quicksand-Regular': require('./assets/fonts/Quicksand-Regular.ttf'),
       'Quicksand-SemiBold': require('./assets/fonts/Quicksand-SemiBold.ttf'),
     }).then(() => setFontsLoaded(true));
-    initTrackingActivity();
+    void initTrackingActivity().catch(() => undefined).finally(() => setTrackingPermissionChecked(true));
     initSocialAuth();
     return unsubscribe;
   }, [initAuth]);
@@ -79,7 +80,7 @@ function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <NotificationRuntime />
+      <NotificationRuntime canRequestPushPermission={trackingPermissionChecked} />
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider>
           <BottomSheetModalProvider>

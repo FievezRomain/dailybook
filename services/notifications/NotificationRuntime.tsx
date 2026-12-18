@@ -6,8 +6,8 @@ import { useNotificationNavigationStore } from '../../stores/useNotificationNavi
 import { notificationService } from './ExpoNotificationService';
 import { useForegroundSubscriptionSync } from '../../hooks/useForegroundSubscriptionSync';
 
-export function NotificationRuntime() {
-  useForegroundSubscriptionSync();
+export function NotificationRuntime({ canRequestPushPermission }: { canRequestPushPermission: boolean }) {
+  useForegroundSubscriptionSync(canRequestPushPermission);
   const authenticated = useAuthStore((state) => state.isAuthenticated);
   const firebaseUser = useAuthStore((state) => state.firebaseUser);
   const sessionReady = authenticated && Boolean(firebaseUser);
