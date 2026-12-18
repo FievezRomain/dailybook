@@ -9,24 +9,18 @@ import type { INotificationService } from './INotificationService';
  */
 export class ExpoNotificationService implements INotificationService {
   async registerForPush(): Promise<string | undefined> {
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
-
-    if (existingStatus !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync();
-      finalStatus = status;
+    let permission = await this.getPushPermissions();
+    if (permission.status === 'undetermined' && permission.canAskAgain) {
+      permission = await Notifications.requestPermissionsAsync();
     }
+    return this.getExpoTokenIfAllowed(permission);
+  }
 
-    if (finalStatus !== 'granted') {
-      return undefined;
-    }
+  async getToken(): Promise<string | undefined> {
+    return this.getExpoTokenIfAllowed(await this.getPushPermissions());
+  }
 
-    const expoToken = (
-      await Notifications.getExpoPushTokenAsync({
-        projectId: Constants.expoConfig?.extra?.eas?.projectId as string | undefined,
-      })
-    ).data;
-
+  private async getPushPermissions(): Promise<Notifications.NotificationPermissionsStatus> {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
         name: 'default',
@@ -35,16 +29,15 @@ export class ExpoNotificationService implements INotificationService {
         lightColor: '#B07161',
       });
     }
-
-    return expoToken;
+    return Notifications.getPermissionsAsync();
   }
 
-  async getToken(): Promise<string | undefined> {
-    const { status } = await Notifications.getPermissionsAsync();
-    if (status !== 'granted') return undefined;
+  private async getExpoTokenIfAllowed(permission: Notifications.NotificationPermissionsStatus): Promise<string | undefined> {
+    const provisional = permission.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
+    if (!permission.granted && !provisional) return undefined;
     return (
       await Notifications.getExpoPushTokenAsync({
-        projectId: Constants.expoConfig?.extra?.eas?.projectId as string | undefined,
+        projectId: Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId,
       })
     ).data;
   }
