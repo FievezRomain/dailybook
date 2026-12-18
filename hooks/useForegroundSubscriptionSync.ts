@@ -21,7 +21,7 @@ export function useForegroundSubscriptionSync(canRequestPushPermission: boolean)
     const currentSession = () => !disposed && useAuthStore.getState().isAuthenticated
       && useAuthStore.getState().firebaseUser === identity;
 
-    async function refresh(initial = false) {
+    async function refresh() {
       if (pending || !currentSession()) return;
       pending = true;
       try {
@@ -30,7 +30,7 @@ export function useForegroundSubscriptionSync(canRequestPushPermission: boolean)
           ? notificationService.registerForPush()
           : notificationService.getToken();
         const expotoken = await tokenRequest.catch(() => undefined);
-        if (!currentSession() || (initial && !expotoken)) return;
+        if (!currentSession()) return;
         const result = await openSession({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, expotoken });
         if (!currentSession()) return;
         if (typeof result.subscription !== 'string') throw new Error('INVALID_SUBSCRIPTION_RESPONSE');
@@ -52,7 +52,7 @@ export function useForegroundSubscriptionSync(canRequestPushPermission: boolean)
       previous = state;
       if (resumed) void refresh();
     });
-    if (canRequestPushPermission && profileReady && previous === 'active') void refresh(true);
+    if (canRequestPushPermission && profileReady && previous === 'active') void refresh();
     return () => { disposed = true; listener.remove(); };
   }, [authenticated, canRequestPushPermission, identity, profileReady, queryClient]);
 }

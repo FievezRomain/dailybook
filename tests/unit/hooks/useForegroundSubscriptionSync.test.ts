@@ -31,8 +31,8 @@ beforeEach(() => {
 const resume = () => act(() => { mockListener('background'); mockListener('active'); });
 const renderSync = () => renderHook(() => useForegroundSubscriptionSync(false));
 
-it('registers and synchronizes the device once the foreground session can request permission', async () => {
-  mockRegisterForPush.mockResolvedValue('fixture-expo-token');
+it.each(['fixture-expo-token', undefined])('synchronizes the foreground session with Expo token %s', async (expotoken) => {
+  mockRegisterForPush.mockResolvedValue(expotoken);
   const { rerender } = renderHook(({ ready }) => useForegroundSubscriptionSync(ready), {
     initialProps: { ready: false },
   });
@@ -41,7 +41,7 @@ it('registers and synchronizes the device once the foreground session can reques
   rerender({ ready: true });
 
   await waitFor(() => expect(mockSession).toHaveBeenCalledWith(
-    expect.objectContaining({ expotoken: 'fixture-expo-token' }),
+    expect.objectContaining({ expotoken }),
   ));
   expect(mockRegisterForPush).toHaveBeenCalledTimes(1);
   expect(mockSession).toHaveBeenCalledTimes(1);
