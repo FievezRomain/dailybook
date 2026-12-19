@@ -22,7 +22,7 @@ describe('event creation payload', () => {
 
   it('maps wizard data to the backend contract', () => {
     const payload = buildEventCreationPayload({ eventType: 'depense', nom: ' Croquettes ', dateevent: '2026-08-09', heuredebutevent: '14:30', animaux: [1], depense: '24,50', categoriedepense: 'alimentation', notif: 'JourJ', optionnotif: '30m' });
-    expect(payload).toMatchObject({ eventtype: 'depense', nom: 'Croquettes', dateevent: '2026-08-09', heuredebutevent: '14:30', animaux: [1], depense: 24.5, categoriedepense: 'alimentation', notif: 'JourJ', optionnotif: '30 minutes avant' });
+    expect(payload).toMatchObject({ eventtype: 'depense', nom: 'Croquettes', dateevent: '2026-08-09', heuredebutevent: '14:30', animaux: [1], depense: 24.5, categoriedepense: 'alimentation', notif: 'JourJ', optionnotif: '30m' });
   });
 
   it('maps optional type-specific fields without dropping numeric values', () => {
@@ -31,6 +31,21 @@ describe('event creation payload', () => {
 
   it('updates a non-recurring event as a single occurrence by default', () => {
     expect(buildEventUpdatePayload({ eventType: 'depense', dateevent: '2026-08-09' }, 14).update_scope).toBe('occurrence');
+  });
+
+  it('hydrates a stored reminder and distinguishes keeping it from changing or cancelling it', () => {
+    const form = eventToWizardForm({
+      id: 8, eventtype: 'rdv', dateevent: '2026-08-10', optionnotification: '1 heure avant',
+    } as Event);
+
+    expect(form).toMatchObject({ notif: 'JourJ', optionnotif: '1h' });
+    const unchanged = buildEventUpdatePayload(form, 8);
+    expect(unchanged.preserve_reminder).toBe(true);
+    expect(unchanged).not.toHaveProperty('notif');
+    expect(buildEventUpdatePayload({ ...form, optionnotif: '1d', reminderChanged: true }, 8))
+      .toMatchObject({ notif: 'JourJ', optionnotif: '1d', preserve_reminder: false });
+    expect(buildEventUpdatePayload({ ...form, notif: undefined, reminderChanged: true }, 8))
+      .toMatchObject({ notif: null, preserve_reminder: false });
   });
 
   it('sends the final persisted document list and excludes pending local files on update', () => {

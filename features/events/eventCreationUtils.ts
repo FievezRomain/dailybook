@@ -77,8 +77,19 @@ export function getRecurrenceLabel(id?: string) {
   return recurrenceOptions.find((option) => option.id === id)?.label ?? recurrenceOptions[0].label;
 }
 
-export function getReminderLabel(id?: string) {
-  return reminderOptions.find((option) => option.id === id)?.label ?? reminderOptions[0].label;
+function getReminderOption(value?: string) {
+  const normalized = value?.trim().toLowerCase();
+  return reminderOptions.find((option) => option.id === normalized || option.label.toLowerCase() === normalized);
+}
+
+export function getReminderLabel(value?: string) {
+  if (value === 'JourJ') return 'Le jour même';
+  if (value === 'Veille') return 'La veille';
+  return getReminderOption(value)?.label ?? value ?? reminderOptions[0].label;
+}
+
+export function supportsEventReminder(eventType?: string) {
+  return Boolean(eventType && eventType !== 'soins' && eventType !== 'balade');
 }
 
 export function getSelectedAnimalNames(ids: readonly number[], animals: readonly Animal[]) {
@@ -119,7 +130,12 @@ export function buildEventCreationPayload(form: EventWizardFormData): CreateEven
   stringFields.forEach((key) => { const value = form[key]; if (typeof value === 'string' && value.trim()) Object.assign(payload, { [key]: value.trim() }); });
   if (form.depense !== undefined && form.depense !== '') { const amount = Number(String(form.depense).replace(',', '.')); if (Number.isFinite(amount)) payload.depense = amount; }
   if (form.note !== undefined && form.note !== '') { const note = Number(String(form.note).replace(',', '.')); if (Number.isFinite(note)) payload.note = note; }
-  if (form.notif) { payload.notif = 'JourJ'; payload.optionnotif = getReminderLabel(form.optionnotif); }
+  if (form.notif && supportsEventReminder(eventtype)) {
+    const option = getReminderOption(form.optionnotif);
+    const previousDay = form.notif === 'Veille' || form.optionnotif === 'Veille';
+    payload.notif = !option && previousDay ? 'Veille' : 'JourJ';
+    if (option) payload.optionnotif = option.id;
+  }
   if ((eventtype === 'soins' || eventtype === 'balade') && form.frequencevalue && form.frequencevalue !== 'none') {
     const supportedFrequencies = ['daily', 'weekly', 'biweekly', 'monthly', 'tlj', 'tls', 'tl2s', 'tlm'];
     payload.frequencetype = supportedFrequencies.includes(form.frequencevalue) ? 'recurring' : form.frequencetype;
@@ -135,8 +151,18 @@ export function buildEventCreationPayload(form: EventWizardFormData): CreateEven
 
 export function buildEventUpdatePayload(form: EventWizardFormData, eventId: number): UpdateEventPayload {
   const payload = buildEventCreationPayload(form);
+  if (!form.reminderChanged) {
+    delete payload.notif;
+    delete payload.optionnotif;
+  } else if (!payload.notif && supportsEventReminder(payload.eventtype)) {
+    payload.notif = null;
+  }
   const documents = (form.documents ?? []).filter((document) => !document.localUri).map((document) => document.name);
-  return { ...payload, documents, state: form.state ?? 'pending', id: eventId, update_scope: (form.updateScope ?? 'occurrence') as UpdateEventPayload['update_scope'] };
+  return {
+    ...payload, documents, state: form.state ?? 'pending', id: eventId,
+    update_scope: (form.updateScope ?? 'occurrence') as UpdateEventPayload['update_scope'],
+    preserve_reminder: !form.reminderChanged,
+  };
 }
 
 export function eventToWizardForm(event: Event): EventWizardFormData {
@@ -144,6 +170,13 @@ export function eventToWizardForm(event: Event): EventWizardFormData {
   const fields = ['nom', 'dateevent', 'animaux', 'lieu', 'heuredebutevent', 'commentaire', 'notif', 'optionnotif', 'shared_groups', 'documents', 'traitement', 'datefinsoins', 'specialiste', 'discipline', 'note', 'epreuve', 'dossart', 'placement', 'depense', 'categoriedepense', 'heuredebutbalade', 'datefinbalade', 'heurefinbalade', 'state', 'todisplay', 'idparent', 'frequencetype', 'frequencevalue', 'rappelnotification'] as const;
   const form: EventWizardFormData = { eventType: event.eventtype };
   fields.forEach((key) => { if (source[key] !== undefined && source[key] !== null) Object.assign(form, { [key]: source[key] }); });
+  const storedReminder = event.optionnotification ?? form.optionnotif ?? form.notif;
+  const option = getReminderOption(storedReminder);
+  if (option || storedReminder === 'JourJ' || storedReminder === 'Veille') {
+    form.notif = storedReminder === 'Veille' ? 'Veille' : 'JourJ';
+    form.optionnotif = option?.id ?? storedReminder;
+  }
+  form.reminderChanged = false;
   form.shared_groups = normalizeSharedGroupIds(event.shared_groups);
   form.documents = (event.documents ?? []).map((document) => ({ name: document.name }));
   return form;

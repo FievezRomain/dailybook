@@ -10,6 +10,7 @@ export interface EventWizardFormData {
   commentaire?: string;
   notif?: string;
   optionnotif?: string;
+  reminderChanged?: boolean;
   shared_groups?: number[];
   documents?: EventWizardDocument[];
   state?: string;
