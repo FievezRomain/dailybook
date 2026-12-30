@@ -2,6 +2,7 @@ import type { Animal } from '../../models/Animal';
 import type { Event } from '../../models/Event';
 import type { Objectif } from '../../models/Objectif';
 import type { EventCardType } from '../../shared/components/ui';
+import { isObjectiveStepDone } from '../objectifs/objectiveUtils';
 
 const eventTypes: Record<string, EventCardType> = { soins: 'care', rdv: 'appointment', balade: 'walk', entrainement: 'training', concours: 'competition', depense: 'expense', autre: 'other' };
 
@@ -38,7 +39,12 @@ export function formatEventOverdueLabel(days: number) { return `En retard de ${d
 
 export function getLinkedAnimals(ids: readonly number[], animals: readonly Animal[]) { return ids.map((id) => animals.find((animal) => animal.id === id)).filter((animal): animal is Animal => Boolean(animal)).map((animal) => ({ id: String(animal.id), name: animal.nom, imageUrl: animal.imageUrl })); }
 
-export function getObjectiveProgress(objective: Objectif) { if (!objective.sousetapes.length) return 0; const complete = objective.sousetapes.filter((step) => ['done', 'completed', 'termine', 'terminé', 'true'].includes(String(step.state).toLowerCase())).length; return complete / objective.sousetapes.length; }
+export function getObjectiveProgress(objective: Objectif) {
+  const { sousetapes } = objective;
+  if (!sousetapes.length) return 0;
+  const complete = sousetapes.filter((step) => isObjectiveStepDone(step.state)).length;
+  return complete / sousetapes.length;
+}
 
 export function formatObjectiveEnd(dateValue: Date) { const date = new Date(dateValue); return `Fin · ${new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(date)}`; }
 

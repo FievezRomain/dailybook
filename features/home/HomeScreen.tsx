@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, Text, View } from 'react-native';
 import { useAnimalsQuery } from '../../hooks/queries/useAnimalsQuery';
 import { useEventMutations, useEventsQuery } from '../../hooks/queries/useEventsQuery';
