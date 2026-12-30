@@ -1,3 +1,4 @@
+import { useResponsiveLayout } from '../../../shared/components/ui/layout';
 import { useEffect, useMemo, useState } from "react";
 import { Image, RefreshControl, Text, View } from "react-native";
 
@@ -67,6 +68,8 @@ export function WishesListScreen({
   onBack,
 }: WishesListScreenProps) {
   const { colors } = useAppTheme();
+  const { canSplit, largeText, widthClass } = useResponsiveLayout();
+  const columns = largeText ? 1 : canSplit && widthClass !== 'medium' ? 3 : 2;
   const user = useAuthStore((state) => state.user);
   const wishesQuery = useWishesQuery();
   const notificationsQuery = useNotificationsQuery();
@@ -99,7 +102,7 @@ export function WishesListScreen({
 
   return (
     <>
-      <RootScreen
+      <RootScreen wide={canSplit}
         header={
           <TopBar
             title="Souhaits"
@@ -162,14 +165,14 @@ export function WishesListScreen({
             <View
               style={{
                 width: "100%",
-                maxWidth: 420,
+                maxWidth: canSplit ? undefined : 420,
                 alignSelf: "center",
                 flexDirection: "row",
                 alignItems: "flex-start",
                 gap: spacing.md,
               }}
             >
-              {[0, 1].map((column) => (
+              {Array.from({ length: columns }, (_, column) => (
                 <View
                   key={column}
                   style={{
@@ -179,7 +182,7 @@ export function WishesListScreen({
                   }}
                 >
                   {visibleWishes
-                    .filter((_, index) => index % 2 === column)
+                    .filter((_, index) => index % columns === column)
                     .map((wish) => (
                       <WishMasonryCard
                         key={wish.id}

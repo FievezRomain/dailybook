@@ -21,6 +21,8 @@ jest.mock('../../../hooks/queries/useObjectifsQuery', () => ({ useObjectifsQuery
 jest.mock('../../../stores/useAuthStore', () => ({ useAuthStore: () => undefined }));
 jest.mock('../../../theme/useAppTheme', () => ({ useAppTheme: () => ({ colors: {} }) }));
 jest.mock('../../../shared/components/ui', () => ({
+  AdaptiveColumns: ({ first, second }: { first: ReactNode; second: ReactNode }) => <>{first}{second}</>,
+  AdaptiveGrid: ({ children }: { children: ReactNode }) => <>{children}</>,
   BottomBar: () => null,
   FloatingActionButton: () => null,
   GlobalCreateMenu: () => null,
@@ -28,6 +30,7 @@ jest.mock('../../../shared/components/ui', () => ({
   RootScreen: ({ children }: { children: ReactNode }) => <main>{children}</main>,
   SectionEmptyMessage: ({ title }: { title: string }) => <p>{title}</p>,
   TopBar: () => null,
+  useResponsiveLayout: () => ({ canSplit: false }),
 }));
 
 function objective(id: number, title: string, datefin: string | null, states: Array<string | boolean>) {

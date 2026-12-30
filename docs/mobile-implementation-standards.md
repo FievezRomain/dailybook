@@ -51,6 +51,7 @@ Sur Android comme sur iOS, tout menu ouvert depuis le FAB et tout formulaire don
 
 ## 3. Responsive mobile
 
+- Appliquer les [gabarits téléphone et tablette](responsive-layouts.md). La classe dépend des dimensions utiles de la fenêtre après prise en compte des zones sûres et se recalcule lors d’une rotation ou d’un changement de taille.
 - Utiliser la largeur disponible, pas une largeur d’iPhone codée en dur.
 - Centrer le même conteneur de contenu pour les données, les états vides et les skeletons. Sur téléphone large, employer une largeur maximale commune et des marges latérales compactes plutôt que d’aligner les cartes à gauche ou de réduire inutilement la zone lisible.
 - Appliquer les safe areas.

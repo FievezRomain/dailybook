@@ -23,7 +23,8 @@ describe('event edition and statistic detail regressions', () => {
     const detail = read('features/statistics/screens/StatisticDetailScreen.tsx');
 
     expect(detail.match(/<FullWidthAnimalSelector>/g)).toHaveLength(2);
-    expect(detail).toContain('marginHorizontal: -componentTokens.screen.contentPaddingX');
+    expect(detail.match(/padded=\{false\}/g)).toHaveLength(2);
+    expect(detail).toContain('paddingHorizontal: layout.padding');
     expect(detail).toContain('testID="statistic-animal-selector-full-width"');
   });
 

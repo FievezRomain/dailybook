@@ -1,3 +1,4 @@
+import { useResponsiveLayout } from '../../../shared/components/ui/layout/useResponsiveLayout';
 import { useMemo, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { useAnimalsQuery } from "../../../hooks/queries/useAnimalsQuery";
@@ -15,6 +16,7 @@ import {
   AnimalSelectorItem,
   AnimalSelectorMore,
   Button,
+  AdaptiveColumns,
   BottomBar,
   Card,
   EmptyState,
@@ -76,6 +78,7 @@ export function AgendaScreen({
   onFeedbackHidden = () => undefined,
 }: AgendaScreenProps) {
   const { colors } = useAppTheme();
+  const { canSplit } = useResponsiveLayout();
   const user = useAuthStore((state) => state.user);
   const eventsQuery = useEventsQuery();
   const animalsQuery = useAnimalsQuery();
@@ -136,6 +139,7 @@ export function AgendaScreen({
   return (
     <>
       <RootScreen
+        wide={canSplit}
         header={
           <TopBar
             title="Agenda"
@@ -199,7 +203,10 @@ export function AgendaScreen({
             }}
           />
         </View>
-        <InlineCalendar
+        <AdaptiveColumns
+          split={canSplit}
+          testID="agenda-calendar-columns"
+          first={<InlineCalendar
           current={visibleMonth}
           selectedDate={selectedDate}
           markedDates={marks}
@@ -215,7 +222,8 @@ export function AgendaScreen({
             setStoredDate(date);
           }}
           onMonthChange={setVisibleMonth}
-        />
+          />}
+          second={<>
         <Text
           style={{
             color: colors.textPrimary,
@@ -336,6 +344,8 @@ export function AgendaScreen({
             );
           })
         )}
+          </>}
+        />
       </RootScreen>
       <GlobalCreateMenu
         open={createOpen}

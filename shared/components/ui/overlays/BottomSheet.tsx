@@ -12,6 +12,7 @@ import { componentTokens } from '../../../../theme/componentTokens';
 import type { Material } from '../../../../theme/materials';
 import { radii, spacing, typography } from '../../../../theme/scales';
 import { useAppTheme } from '../../../../theme/useAppTheme';
+import { useResponsiveLayout } from '../layout/useResponsiveLayout';
 import { getBottomSheetCommand, getBottomSheetHeight, getBottomSheetHeightWithSafeArea, getBottomSheetHeightWithinViewport, type BottomSheetSize } from './bottomSheetUtils';
 import { FormSheetSurface } from './FormSheetSurface';
 
@@ -54,7 +55,10 @@ export function VascoBottomSheet({
   const presentedRef = useRef(false);
   const unmountingRef = useRef(false);
   const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { hasTabletWidth } = useResponsiveLayout();
+  const maxSheetWidth = hasTabletWidth ? componentTokens.tablet.sheetMaxWidth : windowWidth;
+  const sheetWidth = Math.min(maxSheetWidth, windowWidth - 2 * Math.max(insets.left, insets.right));
   const { colors } = useAppTheme();
   const requestedHeight = height ?? getBottomSheetHeight(size);
   const safeAreaHeight = getBottomSheetHeightWithSafeArea(requestedHeight, insets.bottom, spacing.lg);
@@ -138,6 +142,7 @@ export function VascoBottomSheet({
       index={0}
       stackBehavior="replace"
       snapPoints={snapPoints}
+      style={sheetWidth < windowWidth ? { width: sheetWidth, alignSelf: 'center' } : undefined}
       enableDynamicSizing={false}
       enablePanDownToClose={dismissible}
       enableDismissOnClose

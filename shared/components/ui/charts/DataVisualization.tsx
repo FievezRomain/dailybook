@@ -28,6 +28,7 @@ export interface HeatmapDatum {
 }
 export interface DataVisualizationProps {
   title: string;
+  flexible?: boolean;
   type: DataVisualizationType;
   state?: DataVisualizationState;
   data?: readonly ChartDatum[];
@@ -42,6 +43,7 @@ export interface DataVisualizationProps {
 
 export function DataVisualization({
   title,
+  flexible = false,
   type,
   state = "ready",
   data = [],
@@ -61,7 +63,7 @@ export function DataVisualization({
       testID={testID}
       style={{
         width: "100%",
-        maxWidth: componentTokens.content.dataVisualization.width,
+        maxWidth: flexible ? undefined : componentTokens.content.dataVisualization.width,
         minHeight: componentTokens.content.dataVisualization.height,
         height:
           type === "line" || type === "bar"

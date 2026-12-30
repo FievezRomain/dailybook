@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 import { componentTokens } from '../../../../theme/componentTokens';
 import { alpha } from '../../../../theme/primitives';
 import { radii, spacing, typography } from '../../../../theme/scales';
@@ -8,6 +8,7 @@ import { Button } from '../actions';
 import { Icon } from '../icons';
 import { resolveOverlaySurfaceColor } from './overlayStyles';
 import { filterSelectionOptions, toggleSelection } from './selectionUtils';
+import { VascoModal } from './VascoModal';
 
 export interface SelectionOption<TId extends string = string> { id: TId; label: string; visual?: ReactNode; disabled?: boolean }
 export interface SelectionModalProps<TId extends string = string> {
@@ -20,8 +21,8 @@ export function SelectionModal<TId extends string>({ open, title, options, selec
   const { colors } = useAppTheme();
   const [query, setQuery] = useState('');
   const filtered = useMemo(() => filterSelectionOptions(options, query), [options, query]);
-  return <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
-    <Pressable onPress={onClose} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, backgroundColor: colors.overlay }}>
+  return <VascoModal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+    <Pressable onPress={onClose} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg }}>
       <Pressable onPress={(event) => event.stopPropagation()} accessibilityRole="menu" accessibilityLabel={title} testID={testID} style={{ width: '100%', maxWidth: componentTokens.picker.selection.width, height: '88%', maxHeight: 720, gap: 12, paddingHorizontal: spacing.md, paddingVertical: 20, borderRadius: radii.modal, borderWidth: 1, borderColor: colors.border, backgroundColor: resolveOverlaySurfaceColor(colors), shadowColor: alpha.black16, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 1, shadowRadius: 8, elevation: 8 }}>
         <Text style={{ color: colors.textPrimary, fontFamily: typography.fonts.semiBold, fontSize: typography.sizes.lg, lineHeight: 24 }}>{title}</Text>
         {header}
@@ -33,5 +34,5 @@ export function SelectionModal<TId extends string>({ open, title, options, selec
         <Button label={confirmLabel} fullWidth disabled={!allowEmptySelection && selectedIds.length === 0} onPress={onConfirm} />
       </Pressable>
     </Pressable>
-  </Modal>;
+  </VascoModal>;
 }

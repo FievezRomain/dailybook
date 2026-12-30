@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Modal, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { componentTokens } from '../../../../theme/componentTokens';
@@ -7,6 +7,7 @@ import { radii, spacing, typography } from '../../../../theme/scales';
 import { useAppTheme } from '../../../../theme/useAppTheme';
 import { Icon, type VascoIconName } from '../icons';
 import { getCachedImageSource } from '../../../utils/mediaCache';
+import { VascoModal } from './VascoModal';
 
 export type MediaViewerType = 'image' | 'document';
 
@@ -31,17 +32,17 @@ export function MediaViewer({ open, uri, title, type = 'image', onClose, onShare
   const { height } = useWindowDimensions();
   const previewHeight = Math.min(componentTokens.mediaViewer.maxHeight, height * componentTokens.mediaViewer.heightRatio);
   return (
-    <Modal visible={open} animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+    <VascoModal visible={open} animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <SafeAreaView edges={['left', 'right', 'bottom']} testID={testID} style={{ flex: 1, paddingTop: Math.max(insets.top, spacing.sm), backgroundColor: colors.overlay }}>
         {controlsVisible ? <View style={{ minHeight: componentTokens.mediaViewer.headerHeight, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }}><ViewerCloseButton onPress={onClose} /><Text numberOfLines={2} style={{ flex: 1, color: colors.textOnPrimary, fontFamily: typography.fonts.semiBold, fontSize: typography.sizes.md, lineHeight: 22, textAlign: 'center' }}>{title}</Text><View style={{ width: 48, height: 48 }} /></View> : null}
-        <Pressable accessibilityRole="button" accessibilityLabel={controlsVisible ? 'Masquer les contrôles' : 'Afficher les contrôles'} onPress={onToggleControls} disabled={!onToggleControls} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.lg }}>
-          <View style={{ width: '100%', maxWidth: componentTokens.mediaViewer.maxWidth, height: previewHeight, overflow: 'hidden', borderRadius: radii.lg, backgroundColor: colors.backgroundPaper }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={controlsVisible ? 'Masquer les contrôles' : 'Afficher les contrôles'} onPress={onToggleControls} disabled={!onToggleControls} style={{ flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm }}>
+          <View style={{ width: '100%', maxWidth: componentTokens.mediaViewer.maxWidth, height: '100%', maxHeight: previewHeight, overflow: 'hidden', borderRadius: radii.lg, backgroundColor: colors.backgroundPaper }}>
             {type === 'image' ? <Image source={getCachedImageSource(uri)} cachePolicy="memory-disk" contentFit="contain" accessibilityLabel={title} style={{ flex: 1 }} /> : <WebView source={{ uri }} cacheEnabled style={{ flex: 1, backgroundColor: colors.backgroundPaper }} accessibilityLabel={title} />}
           </View>
         </Pressable>
         {controlsVisible && (onShare || onDownload || onDeleteRequest) ? <View style={{ minHeight: 88, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly', paddingHorizontal: spacing.md }}>{onShare ? <ViewerButton icon="share" label="Partager" onPress={onShare} /> : null}{onDownload ? <ViewerButton icon="download" label="Télécharger" onPress={onDownload} /> : null}{onDeleteRequest ? <ViewerButton icon="delete" label="Supprimer" onPress={onDeleteRequest} destructive /> : null}</View> : null}
       </SafeAreaView>
-    </Modal>
+    </VascoModal>
   );
 }
 
