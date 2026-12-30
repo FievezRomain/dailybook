@@ -7,10 +7,10 @@ describe('screen layout utilities', () => {
     expect(getKeyboardAvoidingBehavior('ios')).toBe('padding');
     expect(getKeyboardAvoidingBehavior('android')).toBe('height');
   });
-  it('protects top and bottom safe areas for every screen kind', () => {
-    expect(getScreenEdges('base')).toEqual(['top', 'bottom']);
-    expect(getScreenEdges('root')).toEqual(['top', 'bottom']);
-    expect(getScreenEdges('detail')).toEqual(['top', 'bottom']);
+  it('protects the lateral safe areas and leaves the top inset to the root and detail headers', () => {
+    expect(getScreenEdges('base')).toEqual(['top', 'bottom', 'left', 'right']);
+    expect(getScreenEdges('root')).toEqual(['left', 'right']);
+    expect(getScreenEdges('detail')).toEqual(['left', 'right', 'bottom']);
   });
   it('keeps vertical scrolling responsive inside nested mobile layouts', () => {
     for (const file of ['RootScreen.tsx', 'DetailScreen.tsx']) {
@@ -50,9 +50,9 @@ describe('screen layout utilities', () => {
     const wishes = fs.readFileSync(path.resolve(__dirname, '../../../features/wishes/screens/WishesListScreen.tsx'), 'utf8');
     const plus = fs.readFileSync(path.resolve(__dirname, '../../../features/plus/screens/PlusHubScreen.tsx'), 'utf8');
     expect(card).toContain("alignSelf: hasConstrainedWidth ? 'center' : undefined");
-    expect(tracking).toContain('maxWidth: 452, alignSelf: "center"');
-    expect(animals).toContain('maxWidth: 452, alignSelf: "center"');
-    expect(wishes).toContain('maxWidth: 420');
+    expect(tracking).toContain('maxWidth: split ? undefined : 452, alignSelf: "center"');
+    expect(animals).toContain('maxWidth: splitBody ? undefined : 452, alignSelf: "center"');
+    expect(wishes).toContain('maxWidth: canSplit ? undefined : 420');
     expect(wishes).toContain('alignSelf: "center"');
     expect(plus).toContain("justifyContent: 'center'");
   });

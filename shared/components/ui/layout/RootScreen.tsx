@@ -7,6 +7,7 @@ import { spacing } from '../../../../theme/scales';
 import { useAppTheme } from '../../../../theme/useAppTheme';
 import { useResolvedMaterial } from '../../../../theme/useResolvedMaterial';
 import { Screen } from './Screen';
+import { getScreenEdges } from './screenUtils';
 import { useResponsiveLayout } from './useResponsiveLayout';
 
 export interface RootScreenProps {
@@ -43,7 +44,7 @@ export function RootScreen({ header, bottomBar, children, floatingAction, scroll
   const paddingBottom = Math.max(typeof requestedPadding === 'number' ? requestedPadding : 0, floatingBarSpace + floatingActionSpace);
 
   return (
-    <Screen edges={['left', 'right']} testID={testID}>
+    <Screen edges={getScreenEdges('root')} testID={testID}>
       <SafeAreaView edges={['top']} style={{ backgroundColor: barBackgroundColor }}>
         <View accessibilityRole="header" style={layout.hasTabletWidth ? frame : undefined}>{renderedHeader}</View>
       </SafeAreaView>

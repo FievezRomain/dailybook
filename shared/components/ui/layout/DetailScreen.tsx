@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { componentTokens } from '../../../../theme/componentTokens';
 import { useAppTheme } from '../../../../theme/useAppTheme';
 import { Screen } from './Screen';
+import { getScreenEdges } from './screenUtils';
 import { useResponsiveLayout } from './useResponsiveLayout';
 
 export interface DetailScreenProps {
@@ -27,7 +28,7 @@ export function DetailScreen({ header, children, footer, scroll = true, padded =
   const baseStyle: ViewStyle = { ...frame, paddingHorizontal: padded ? layout.padding : 0, paddingVertical: padded ? componentTokens.screen.contentPaddingY : 0 };
 
   return (
-    <Screen edges={['left', 'right', 'bottom']} keyboardAvoiding={keyboardAware} keyboardVerticalOffset={keyboardVerticalOffset} testID={testID}>
+    <Screen edges={getScreenEdges('detail')} keyboardAvoiding={keyboardAware} keyboardVerticalOffset={keyboardVerticalOffset} testID={testID}>
       <SafeAreaView edges={['top']} style={{ backgroundColor: colors.surface }}>
         <View accessibilityRole="header" style={layout.hasTabletWidth ? frame : undefined}>{header}</View>
       </SafeAreaView>
