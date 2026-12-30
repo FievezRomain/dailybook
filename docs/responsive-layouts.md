@@ -1,6 +1,6 @@
 # Gabarits téléphone et tablette Vasco
 
-Les dimensions sont en unités logiques React Native, dp sur Android et points sur iOS. `useResponsiveLayout` soustrait les zones sûres à la fenêtre et recalcule la mise en page à chaque redimensionnement. Un écran partagé étroit utilise le gabarit compact, y compris sur tablette.
+Les dimensions sont en unités logiques React Native, dp sur Android et points sur iOS. `ResponsiveLayoutProvider` soustrait les zones sûres à la fenêtre et partage la même mesure avec les composants de mise en page. Il la recalcule au redimensionnement et au changement de taille du texte. Un écran partagé étroit utilise le gabarit compact, y compris sur tablette.
 
 | Classe | Largeur utile | Formats de recette | Organisation |
 | --- | ---: | --- | --- |
@@ -11,6 +11,8 @@ Les dimensions sont en unités logiques React Native, dp sur Android et points s
 | Très large | 1600 et plus | 1600 × 1000 | Même limite de lecture avec davantage d’espace latéral. |
 
 Les deux colonnes nécessitent au moins 736 de largeur utile et 480 de hauteur utile, avec un agrandissement du texte de 140 % maximum. En dessous de 540 de hauteur, les écrans courts peuvent défiler et le sélecteur d’heure utilise la saisie. Les formulaires d’authentification plafonnent à 390 en compact et 520 à partir du format moyen. Les formulaires et feuilles d’action sont centrés sur tablette, avec une largeur maximale de 640 et des actions accessibles au clavier.
+
+`RootScreen wide` et `DetailScreen wide` autorisent les gabarits larges selon l’espace disponible. Les écrans composent `AdaptiveColumns`, `AdaptiveGrid`, `AdaptiveMasonry` et `AdaptiveContent`. Ces composants choisissent à la volée la largeur et les colonnes à partir de la même politique de fenêtre. La variante `metrics` garde deux valeurs côte à côte sur téléphone et les empile pour le texte agrandi.
 
 Les couleurs, composants et états Light, Dark, Glass et fallback Solid utilisent les mêmes tokens pour tous les gabarits. Les surfaces Solid et Glass partagent la même géométrie. La navigation conserve ses cinq destinations et les actions restent disponibles dans le même ordre de lecture. Prévoir des zones tactiles d’au moins 44 points sur iOS et viser 48 dp sur Android.
 

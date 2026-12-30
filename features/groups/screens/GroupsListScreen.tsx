@@ -1,4 +1,4 @@
-import { AdaptiveGrid, useResponsiveLayout } from '../../../shared/components/ui/layout';
+import { AdaptiveGrid } from '../../../shared/components/ui/layout';
 import { useMemo, useState } from 'react';
 import { RefreshControl, Text, View } from 'react-native';
 
@@ -29,7 +29,6 @@ interface GroupsListScreenProps {
 
 export function GroupsListScreen({ material = 'solid', onSelectTab, onOpenGroup, onOpenInvitation, onCreate, onNotifications, onAccount, onBack }: GroupsListScreenProps) {
   const { colors } = useAppTheme();
-  const { canSplit } = useResponsiveLayout();
   const user = useAuthStore((state) => state.user);
   const groupsQuery = useGroupsQuery();
   const invitationsQuery = useInvitationsQuery();
@@ -46,7 +45,7 @@ export function GroupsListScreen({ material = 'solid', onSelectTab, onOpenGroup,
   const unread = (notificationsQuery.data ?? []).filter((notification) => !notification.is_read).length;
   const refresh = async () => { await Promise.all([groupsQuery.refetch(), invitationsQuery.refetch()]); };
 
-  return <><RootScreen wide={canSplit}
+  return <><RootScreen wide
     header={<TopBar title="Groupes" context="detail" onBack={onBack} material={material} onNotifications={onNotifications} unreadNotifications={unread} onAccount={onAccount} avatarInitials={getInitials(user?.prenom)} />}
     bottomBar={<BottomBar items={tabs} activeId="more" onSelect={onSelectTab} material={material} testID="main-tabs" />}
     floatingAction={<FloatingActionButton accessibilityLabel="Créer" testID="groups-create" onPress={() => setCreateOpen(true)} material={material} />}
@@ -62,6 +61,6 @@ export function GroupsListScreen({ material = 'solid', onSelectTab, onOpenGroup,
       : state === 'error' ? <ErrorState title="Liste indisponible" message="Impossible de charger vos groupes. Vérifiez la connexion puis réessayez." onRetry={() => void groupsQuery.refetch()} />
         : groups.length === 0 ? <EmptyState title="Aucun groupe" message="Créez un espace pour partager le suivi de vos animaux avec vos proches." />
           : visibleGroups.length === 0 ? <EmptyState type="search" title="Aucun résultat" message="Essayez un autre nom de groupe." actionLabel="Effacer la recherche" onAction={() => setSearch('')} />
-          : <View style={{ gap: spacing.md }}><AdaptiveGrid columns={canSplit ? 2 : 1}>{visibleGroups.map((group) => <GroupCard key={group.id} name={group.name} summary={getGroupSummary(group)} description={group.informations} initials={getGroupInitials(group.name)} role={isGroupManager(group, user?.email) ? 'owner' : 'member'} onPress={() => onOpenGroup(group.id)} testID={`group-card-${group.id}`} />)}</AdaptiveGrid></View>}
+          : <View style={{ gap: spacing.md }}><AdaptiveGrid>{visibleGroups.map((group) => <GroupCard key={group.id} name={group.name} summary={getGroupSummary(group)} description={group.informations} initials={getGroupInitials(group.name)} role={isGroupManager(group, user?.email) ? 'owner' : 'member'} onPress={() => onOpenGroup(group.id)} testID={`group-card-${group.id}`} />)}</AdaptiveGrid></View>}
   </RootScreen><GlobalCreateMenu open={createOpen} onClose={() => setCreateOpen(false)} onSelect={onCreate} material={material} testID="groups-create-menu" /></>;
 }

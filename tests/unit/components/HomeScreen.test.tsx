@@ -33,7 +33,6 @@ jest.mock('../../../shared/components/ui', () => ({
   RootScreen: ({ children }: { children: ReactNode }) => <main>{children}</main>,
   SectionEmptyMessage: ({ title }: { title: string }) => <p>{title}</p>,
   TopBar: () => null,
-  useResponsiveLayout: () => ({ canSplit: false }),
 }));
 
 function objective(id: number, title: string, datefin: string | null, states: Array<string | boolean>, status: ObjectiveStatus = 'in_progress') {

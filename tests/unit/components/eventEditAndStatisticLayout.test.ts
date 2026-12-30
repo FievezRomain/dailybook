@@ -24,7 +24,7 @@ describe('event edition and statistic detail regressions', () => {
 
     expect(detail.match(/<FullWidthAnimalSelector>/g)).toHaveLength(2);
     expect(detail.match(/padded=\{false\}/g)).toHaveLength(2);
-    expect(detail).toContain('paddingHorizontal: layout.padding');
+    expect(detail.match(/<AdaptiveContent variant="inset"/g)).toHaveLength(2);
     expect(detail).toContain('testID="statistic-animal-selector-full-width"');
   });
 

@@ -1,4 +1,4 @@
-import { AdaptiveGrid, useResponsiveLayout } from '../../../shared/components/ui/layout';
+import { AdaptiveGrid } from '../../../shared/components/ui/layout';
 import { useMemo, useState } from 'react';
 import { RefreshControl, Text, View } from 'react-native';
 import { useNotificationsQuery } from '../../../hooks/queries/useNotificationsQuery';
@@ -28,7 +28,6 @@ interface NotesListScreenProps {
 
 export function NotesListScreen({ material = 'solid', onSelectTab, onOpenNote, onCreate, onNotifications, onAccount, onBack }: NotesListScreenProps) {
   const { colors } = useAppTheme();
-  const { canSplit } = useResponsiveLayout();
   const user = useAuthStore((state) => state.user);
   const notesQuery = useNotesQuery();
   const notificationsQuery = useNotificationsQuery();
@@ -42,7 +41,7 @@ export function NotesListScreen({ material = 'solid', onSelectTab, onOpenNote, o
   const unread = (notificationsQuery.data ?? []).filter((notification) => !notification.is_read).length;
 
   return <>
-    <RootScreen wide={canSplit}
+    <RootScreen wide
       header={<TopBar title="Notes" context="detail" onBack={onBack} material={material} onNotifications={onNotifications} unreadNotifications={unread} onAccount={onAccount} avatarInitials={getInitials(user?.prenom)} />}
       bottomBar={<BottomBar items={tabs} activeId="more" onSelect={onSelectTab} material={material} testID="main-tabs" />}
       floatingAction={<FloatingActionButton accessibilityLabel="Créer" testID="notes-create" onPress={() => setCreateOpen(true)} material={material} />}
@@ -54,7 +53,7 @@ export function NotesListScreen({ material = 'solid', onSelectTab, onOpenNote, o
       <SearchField label="Rechercher dans les notes" placeholder="Rechercher dans les notes" value={query} onChangeText={setQuery} onClear={() => setQuery('')} />
       <View style={{ gap: spacing.md }}>
         <Text style={{ alignSelf: 'flex-end', color: colors.primaryDark, fontFamily: typography.fonts.semiBold, fontSize: typography.sizes.sm }}>{notes.length} {notes.length > 1 ? 'notes' : 'note'}</Text>
-        {state === 'loading' ? <LoadingNotes /> : state === 'error' ? <ErrorState message="Impossible de charger vos notes." onRetry={() => void notesQuery.refetch()} /> : notes.length === 0 ? <EmptyState title="Aucune note pour le moment" message="Écrivez une note pour garder une idée ou une information importante." /> : visibleNotes.length === 0 ? <EmptyState title="Aucun résultat" message="Essayez avec d’autres mots." actionLabel="Effacer la recherche" onAction={() => setQuery('')} /> : <AdaptiveGrid columns={canSplit ? 2 : 1}>{visibleNotes.map((note) => <NoteCard key={note.id} note={note} material={material} onPress={() => onOpenNote(note.id)} />)}</AdaptiveGrid>}
+        {state === 'loading' ? <LoadingNotes /> : state === 'error' ? <ErrorState message="Impossible de charger vos notes." onRetry={() => void notesQuery.refetch()} /> : notes.length === 0 ? <EmptyState title="Aucune note pour le moment" message="Écrivez une note pour garder une idée ou une information importante." /> : visibleNotes.length === 0 ? <EmptyState title="Aucun résultat" message="Essayez avec d’autres mots." actionLabel="Effacer la recherche" onAction={() => setQuery('')} /> : <AdaptiveGrid>{visibleNotes.map((note) => <NoteCard key={note.id} note={note} material={material} onPress={() => onOpenNote(note.id)} />)}</AdaptiveGrid>}
       </View>
     </RootScreen>
     <GlobalCreateMenu open={createOpen} onClose={() => setCreateOpen(false)} onSelect={onCreate} material={material} testID="notes-create-menu" />

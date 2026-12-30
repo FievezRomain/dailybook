@@ -1,4 +1,4 @@
-import { AdaptiveColumns, useResponsiveLayout } from '../../../shared/components/ui/layout';
+import { AdaptiveColumns, AdaptiveContent } from '../../../shared/components/ui/layout';
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Pressable,
@@ -124,7 +124,6 @@ export function AnimalsWorkspaceScreen({
   onDismissFeedback,
 }: AnimalsWorkspaceScreenProps) {
   const { colors } = useAppTheme();
-  const { canSplit } = useResponsiveLayout();
   const user = useAuthStore((state) => state.user);
   const animalsQuery = useAnimalsQuery();
   const mutations = useAnimalMutations();
@@ -277,10 +276,10 @@ export function AnimalsWorkspaceScreen({
     setCreateOpen(false);
     onCreate(target);
   };
-  const splitBody = canSplit && workspaceTab === "body";
+  const bodyLayout = workspaceTab === "body";
   return (
     <>
-      <RootScreen wide={splitBody}
+      <RootScreen wide={bodyLayout}
         header={header}
         bottomBar={bottomBar}
         padded={false}
@@ -390,7 +389,7 @@ export function AnimalsWorkspaceScreen({
               fullWidthIndicator
               style={{ paddingHorizontal: spacing.md }}
             />
-            <View style={{ width: "100%", maxWidth: splitBody ? undefined : 452, alignSelf: "center", padding: spacing.md }}>
+            <AdaptiveContent wide={bodyLayout} style={{ padding: spacing.md }}>
               {workspaceTab === "infos" ? (
                 <AnimalInfos
                   animal={selected}
@@ -449,7 +448,6 @@ export function AnimalsWorkspaceScreen({
                 />
               ) : (
                 <AnimalBody
-                  split={splitBody}
                   animal={selected}
                   canManage={canManageSelected}
                   canAccessVisualTracking={canAccessVisualTracking}
@@ -466,7 +464,7 @@ export function AnimalsWorkspaceScreen({
                   }
                 />
               )}
-            </View>
+            </AdaptiveContent>
           </>
         )}
         <GlobalCreateMenu
@@ -944,7 +942,6 @@ function AnimalHealth({
 }
 
 function AnimalBody({
-  split,
   animal,
   canManage,
   canAccessVisualTracking,
@@ -958,7 +955,6 @@ function AnimalBody({
   onAddMeasure,
   onActions,
 }: {
-  split: boolean;
   animal: Animal;
   canManage: boolean;
   canAccessVisualTracking: boolean;
@@ -985,7 +981,7 @@ function AnimalBody({
   const weight = getMeasurementSummary(weightHistory.data ?? [], "kg");
   const height = getMeasurementSummary(heightHistory.data ?? [], "cm");
   return (
-    <AdaptiveColumns split={split} testID="animal-body-columns" first={<>
+    <AdaptiveColumns testID="animal-body-columns" first={<>
       <SectionHeading onActions={onActions}>Dernières mesures</SectionHeading>
       <View style={{ flexDirection: "row", gap: spacing.md }}>
         <View style={{ flex: 1 }}>

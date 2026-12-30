@@ -5,7 +5,7 @@ import { useEventMutations, useHomeEventsQuery } from '../../hooks/queries/useEv
 import { useNotificationsQuery } from '../../hooks/queries/useNotificationsQuery';
 import { useObjectifsQuery } from '../../hooks/queries/useObjectifsQuery';
 import { useAuthStore } from '../../stores/useAuthStore';
-import { AdaptiveColumns, AdaptiveGrid, Banner, BottomBar, EmptyState, EventCard, FloatingActionButton, GlobalCreateMenu, ObjectiveCard, RootScreen, SectionEmptyMessage, Skeleton, TopBar, useResponsiveLayout, type GlobalCreateTarget } from '../../shared/components/ui';
+import { AdaptiveColumns, AdaptiveGrid, Banner, BottomBar, EmptyState, EventCard, FloatingActionButton, GlobalCreateMenu, ObjectiveCard, RootScreen, SectionEmptyMessage, Skeleton, TopBar, type GlobalCreateTarget } from '../../shared/components/ui';
 import type { Material } from '../../theme/materials';
 import { spacing, typography } from '../../theme/scales';
 import { useAppTheme } from '../../theme/useAppTheme';
@@ -45,7 +45,6 @@ function useHomeEventWindow() {
 
 export function HomeScreen({ material = 'solid', onSelectTab = () => undefined, onNotifications = () => undefined, onAccount = () => undefined, onEvent = () => undefined, onObjective = () => undefined, onCreate = () => undefined }: HomeScreenProps) {
   const { colors } = useAppTheme();
-  const { canSplit } = useResponsiveLayout();
   const user = useAuthStore((state) => state.user);
   const { dateFrom, dateTo } = useHomeEventWindow();
   const eventsQuery = useHomeEventsQuery(dateFrom, dateTo);
@@ -69,13 +68,13 @@ export function HomeScreen({ material = 'solid', onSelectTab = () => undefined, 
   const firstName = getFirstName(user?.prenom);
   const header = <TopBar title="VASCO" material={material} scrolled={scrolled} onNotifications={onNotifications} unreadNotifications={unread} onAccount={onAccount} avatarInitials={getInitials(user?.prenom)} />;
   const bottomBar = <BottomBar items={tabs} activeId="home" onSelect={onSelectTab} material={material} testID="main-tabs" />;
-  return <><RootScreen wide={canSplit} header={header} bottomBar={bottomBar} floatingAction={<FloatingActionButton accessibilityLabel="Créer" onPress={() => setCreateOpen(true)} material={material} />} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />} onScrollOffsetChange={(offsetY) => setScrolled((current) => { const next = isHomeHeaderScrolled(offsetY); return current === next ? current : next; })} contentContainerStyle={{ gap: spacing.md }} testID="home-overview">
+  return <><RootScreen wide header={header} bottomBar={bottomBar} floatingAction={<FloatingActionButton accessibilityLabel="Créer" onPress={() => setCreateOpen(true)} material={material} />} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />} onScrollOffsetChange={(offsetY) => setScrolled((current) => { const next = isHomeHeaderScrolled(offsetY); return current === next ? current : next; })} contentContainerStyle={{ gap: spacing.md }} testID="home-overview">
     <View style={{ gap: spacing.xs }}><Text accessibilityRole="header" style={{ color: colors.textPrimary, fontFamily: typography.fonts.semiBold, fontSize: typography.sizes.xl, lineHeight: 28 }}>Bonjour {firstName}</Text><Text style={{ color: colors.textSecondary, fontFamily: typography.fonts.regular, fontSize: typography.sizes.control, lineHeight: 20 }}>{loading ? 'Mise à jour de votre journée…' : animals.length === 0 ? 'Votre nouvel espace est prêt' : formatHomeDate()}</Text></View>
-    {loading ? <View style={{ gap: spacing.md }}><Skeleton type="card" density="comfortable" /><Skeleton type="profile" density="comfortable" /><Skeleton type="card" density="comfortable" /></View> : animals.length === 0 && !hasError ? <><EmptyState title="Commencez avec votre premier animal" message="Ajoutez un animal pour personnaliser les rappels, événements et objectifs." actionLabel="Ajouter" onAction={() => selectCreate('animal')} /><Text style={{ color: colors.textSecondary, fontFamily: typography.fonts.regular, fontSize: typography.sizes.control, lineHeight: 20, paddingHorizontal: spacing.md }}>Vous pourrez ensuite créer un événement en moins d’une minute.</Text></> : <HomeContent split={canSplit} events={events} objectives={objectives} animals={animals} hasError={hasError} onRetry={refresh} onEvent={onEvent} onObjective={onObjective} onCreate={selectCreate} onSelectTab={onSelectTab} />}
+    {loading ? <View style={{ gap: spacing.md }}><Skeleton type="card" density="comfortable" /><Skeleton type="profile" density="comfortable" /><Skeleton type="card" density="comfortable" /></View> : animals.length === 0 && !hasError ? <><EmptyState title="Commencez avec votre premier animal" message="Ajoutez un animal pour personnaliser les rappels, événements et objectifs." actionLabel="Ajouter" onAction={() => selectCreate('animal')} /><Text style={{ color: colors.textSecondary, fontFamily: typography.fonts.regular, fontSize: typography.sizes.control, lineHeight: 20, paddingHorizontal: spacing.md }}>Vous pourrez ensuite créer un événement en moins d’une minute.</Text></> : <HomeContent events={events} objectives={objectives} animals={animals} hasError={hasError} onRetry={refresh} onEvent={onEvent} onObjective={onObjective} onCreate={selectCreate} onSelectTab={onSelectTab} />}
   </RootScreen><GlobalCreateMenu open={createOpen} onClose={() => setCreateOpen(false)} onSelect={selectCreate} material={material} /></>;
 }
 
-function HomeContent({ split, events, objectives, animals, hasError, onRetry, onEvent, onObjective, onSelectTab }: { split: boolean; events: ReturnType<typeof splitHomeEvents>; objectives: readonly Objectif[]; animals: readonly Animal[]; hasError: boolean; onRetry: () => void; onEvent: (id: number) => void; onObjective: (id: number) => void; onCreate: (target: GlobalCreateTarget) => void; onSelectTab: (tab: MainTabId) => void }) {
+function HomeContent({ events, objectives, animals, hasError, onRetry, onEvent, onObjective, onSelectTab }: { events: ReturnType<typeof splitHomeEvents>; objectives: readonly Objectif[]; animals: readonly Animal[]; hasError: boolean; onRetry: () => void; onEvent: (id: number) => void; onObjective: (id: number) => void; onCreate: (target: GlobalCreateTarget) => void; onSelectTab: (tab: MainTabId) => void }) {
   const mutations = useEventMutations();
   const [completionError, setCompletionError] = useState(false);
   const daily = getDailyTaskProgress(events.today);
@@ -89,7 +88,7 @@ function HomeContent({ split, events, objectives, animals, hasError, onRetry, on
   return <View style={{ gap: spacing.md }}>
     {hasError ? <Banner tone="error" title="Mise à jour impossible" message="Vérifiez votre connexion. Les dernières données disponibles restent affichées." onDismiss={undefined} blocking /> : null}
     {completionError ? <Banner tone="error" title="Mise à jour impossible" message="L’état de la tâche n’a pas pu être enregistré. Réessayez." onDismiss={() => setCompletionError(false)} /> : null}
-    <AdaptiveColumns split={split} testID="home-agenda-columns" first={
+    <AdaptiveColumns testID="home-agenda-columns" first={
     <Section title="Aujourd’hui" action="Voir tout" onAction={() => onSelectTab('agenda')}>
       {daily.total ? <DailyTasksProgress done={daily.done} total={daily.total} progress={daily.progress} /> : null}
       {events.today.length ? events.today.map((event) => eventCard(event, getEventDate(event).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }), true)) : <SectionEmptyMessage title="Rien de prévu aujourd’hui" message="Profitez de la journée avec vos animaux." />}
@@ -97,7 +96,7 @@ function HomeContent({ split, events, objectives, animals, hasError, onRetry, on
     } second={
     <Section title="Prochains jours" action="Voir tout" onAction={() => onSelectTab('agenda')}>{events.upcoming.length ? events.upcoming.map((event) => eventCard(event, getEventDate(event).toLocaleDateString('fr-FR', { weekday: 'short' }))) : <SectionEmptyMessage title="Aucun événement à venir" message="Les prochains événements apparaîtront ici." />}</Section>
     } />
-    <Section title="Objectifs en cours" action="Voir tout" onAction={() => onSelectTab('tracking')}>{activeObjectives.length ? <AdaptiveGrid columns={split ? 2 : 1}>{activeObjectives.map((objective) => { const progress = getObjectiveProgress(objective); return <ObjectiveCard key={objective.id} title={objective.title} status="active" statusLabel={`${Math.round(progress * objective.sousetapes.length)} sur ${objective.sousetapes.length} réalisées`} progress={progress} endLabel={formatObjectivePeriod(objective.datedebut, objective.datefin)} animals={getLinkedAnimals(objective.animaux, animals)} onPress={() => onObjective(objective.id)} />; })}</AdaptiveGrid> : <SectionEmptyMessage title="Aucun objectif en cours" message="Créez un objectif lorsque vous êtes prêt." />}</Section>
+    <Section title="Objectifs en cours" action="Voir tout" onAction={() => onSelectTab('tracking')}>{activeObjectives.length ? <AdaptiveGrid>{activeObjectives.map((objective) => { const progress = getObjectiveProgress(objective); return <ObjectiveCard key={objective.id} title={objective.title} status="active" statusLabel={`${Math.round(progress * objective.sousetapes.length)} sur ${objective.sousetapes.length} réalisées`} progress={progress} endLabel={formatObjectivePeriod(objective.datedebut, objective.datefin)} animals={getLinkedAnimals(objective.animaux, animals)} onPress={() => onObjective(objective.id)} />; })}</AdaptiveGrid> : <SectionEmptyMessage title="Aucun objectif en cours" message="Créez un objectif lorsque vous êtes prêt." />}</Section>
     {hasError && !events.today.length && !events.upcoming.length && !objectives.length ? <EmptyState type="offline" onAction={onRetry} /> : null}
   </View>;
 }

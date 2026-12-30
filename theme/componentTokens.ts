@@ -74,6 +74,8 @@ export const componentTokens = {
   },
   screen: {
     contentMaxWidth: 720,
+    sectionMaxWidth: 452,
+    galleryMaxWidth: 420,
     contentPaddingX: 16,
     contentPaddingY: 16,
     footerPaddingTop: 12,

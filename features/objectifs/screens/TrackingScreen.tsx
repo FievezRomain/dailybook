@@ -1,4 +1,4 @@
-import { AdaptiveGrid, useResponsiveLayout } from '../../../shared/components/ui/layout';
+import { AdaptiveContent, AdaptiveGrid } from '../../../shared/components/ui/layout';
 import { useMemo, useState } from "react";
 import { RefreshControl, ScrollView, View } from "react-native";
 import { useAnimalsQuery } from "../../../hooks/queries/useAnimalsQuery";
@@ -77,7 +77,6 @@ export function TrackingScreen({
   onAccount = () => undefined,
 }: TrackingScreenProps) {
   const { colors } = useAppTheme();
-  const { canSplit } = useResponsiveLayout();
   const user = useAuthStore((state) => state.user);
   const animalsQuery = useAnimalsQuery();
   const objectivesQuery = useObjectifsQuery();
@@ -221,7 +220,7 @@ export function TrackingScreen({
 
   return (
     <>
-      <RootScreen wide={canSplit}
+      <RootScreen wide
         header={
           <TopBar
             title="Suivi"
@@ -317,7 +316,6 @@ export function TrackingScreen({
           />
         ) : (
           <ObjectivesContent
-            split={canSplit}
             state={objectiveState}
             objectives={visibleObjectives}
             list={objectiveList}
@@ -438,7 +436,6 @@ function TrackingTabs({
 }
 
 function ObjectivesContent({
-  split,
   state,
   objectives,
   list,
@@ -448,7 +445,6 @@ function ObjectivesContent({
   onRetry,
   onOpen,
 }: {
-  split: boolean;
   state: ReturnType<typeof resolveAsyncState>;
   objectives: ReturnType<typeof useObjectifsQuery>["data"];
   list: "active" | "all";
@@ -463,7 +459,7 @@ function ObjectivesContent({
       ? (objectives ?? [])
       : (objectives ?? []).filter((objective) => isObjectiveInProgress(objective));
   return (
-    <View style={{ width: "100%", maxWidth: split ? undefined : 452, alignSelf: "center", padding: spacing.md, gap: spacing.md }}>
+    <AdaptiveContent style={{ padding: spacing.md, gap: spacing.md }}>
       <SectionHeader
         label={list === "active" ? "En cours" : "Tous"}
         count={items.length}
@@ -491,7 +487,7 @@ function ObjectivesContent({
           message="Le bouton + permet de créer un nouvel objectif."
         />
       ) : (
-        <AdaptiveGrid columns={split ? 2 : 1}>{items.map((objective) => {
+        <AdaptiveGrid>{items.map((objective) => {
           const progress = getObjectiveProgress(objective);
           const completed = objective.status === "completed";
           const overdue = isObjectiveExpired(objective);
@@ -517,6 +513,6 @@ function ObjectivesContent({
           );
         })}</AdaptiveGrid>
       )}
-    </View>
+    </AdaptiveContent>
   );
 }

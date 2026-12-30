@@ -1,4 +1,4 @@
-import { useResponsiveLayout } from '../../../shared/components/ui/layout';
+import { AdaptiveMasonry } from '../../../shared/components/ui/layout';
 import { useEffect, useMemo, useState } from "react";
 import { Image, RefreshControl, View } from "react-native";
 
@@ -65,8 +65,6 @@ export function WishesListScreen({
   onAccount,
   onBack,
 }: WishesListScreenProps) {
-  const { canSplit, largeText, widthClass } = useResponsiveLayout();
-  const columns = largeText ? 1 : canSplit && widthClass !== 'medium' ? 3 : 2;
   const user = useAuthStore((state) => state.user);
   const wishesQuery = useWishesQuery();
   const notificationsQuery = useNotificationsQuery();
@@ -99,7 +97,7 @@ export function WishesListScreen({
 
   return (
     <>
-      <RootScreen wide={canSplit}
+      <RootScreen wide
         header={
           <TopBar
             title="Souhaits"
@@ -159,38 +157,16 @@ export function WishesListScreen({
           ) : visibleWishes.length === 0 ? (
             search.trim() ? <EmptyState type="search" title="Aucun résultat" message="Essayez un autre intitulé ou destinataire." actionLabel="Effacer la recherche" onAction={() => setSearch('')} /> : <EmptyState title={emptyCopy[0]} message={emptyCopy[1]} />
           ) : (
-            <View
-              style={{
-                width: "100%",
-                maxWidth: canSplit ? undefined : 420,
-                alignSelf: "center",
-                flexDirection: "row",
-                alignItems: "flex-start",
-                gap: spacing.md,
-              }}
-            >
-              {Array.from({ length: columns }, (_, column) => (
-                <View
-                  key={column}
-                  style={{
-                    flex: 1,
-                    gap: spacing.md,
-                    paddingTop: column === 1 ? spacing.lg : 0,
-                  }}
-                >
-                  {visibleWishes
-                    .filter((_, index) => index % columns === column)
-                    .map((wish) => (
-                      <WishMasonryCard
-                        key={wish.id}
-                        wish={wish}
-                        material={material}
-                        onPress={() => onOpenWish(wish.id)}
-                      />
-                    ))}
-                </View>
+            <AdaptiveMasonry>
+              {visibleWishes.map((wish) => (
+                <WishMasonryCard
+                  key={wish.id}
+                  wish={wish}
+                  material={material}
+                  onPress={() => onOpenWish(wish.id)}
+                />
               ))}
-            </View>
+            </AdaptiveMasonry>
           )}
         </View>
       </RootScreen>

@@ -1,4 +1,3 @@
-import { useResponsiveLayout } from '../../../shared/components/ui/layout/useResponsiveLayout';
 import { useMemo, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { useAnimalsQuery } from "../../../hooks/queries/useAnimalsQuery";
@@ -78,7 +77,6 @@ export function AgendaScreen({
   onFeedbackHidden = () => undefined,
 }: AgendaScreenProps) {
   const { colors } = useAppTheme();
-  const { canSplit } = useResponsiveLayout();
   const user = useAuthStore((state) => state.user);
   const eventsQuery = useEventsQuery();
   const animalsQuery = useAnimalsQuery();
@@ -139,7 +137,7 @@ export function AgendaScreen({
   return (
     <>
       <RootScreen
-        wide={canSplit}
+        wide
         header={
           <TopBar
             title="Agenda"
@@ -204,7 +202,6 @@ export function AgendaScreen({
           />
         </View>
         <AdaptiveColumns
-          split={canSplit}
           testID="agenda-calendar-columns"
           first={<InlineCalendar
           current={visibleMonth}

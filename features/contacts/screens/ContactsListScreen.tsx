@@ -1,4 +1,4 @@
-import { AdaptiveGrid, useResponsiveLayout } from '../../../shared/components/ui/layout';
+import { AdaptiveGrid } from '../../../shared/components/ui/layout';
 import { useMemo, useState } from 'react';
 import { RefreshControl, Text, View } from 'react-native';
 
@@ -29,7 +29,6 @@ interface ContactsListScreenProps {
 
 export function ContactsListScreen({ material = 'solid', onSelectTab, onOpenContact, onCreate, onNotifications, onAccount, onBack }: ContactsListScreenProps) {
   const { colors } = useAppTheme();
-  const { canSplit } = useResponsiveLayout();
   const user = useAuthStore((state) => state.user);
   const contactsQuery = useContactsQuery();
   const notificationsQuery = useNotificationsQuery();
@@ -48,7 +47,7 @@ export function ContactsListScreen({ material = 'solid', onSelectTab, onOpenCont
   const unread = (notificationsQuery.data ?? []).filter((notification) => !notification.is_read).length;
 
   return <>
-    <RootScreen wide={canSplit}
+    <RootScreen wide
       header={<TopBar title="Contacts" context="detail" onBack={onBack} material={material} onNotifications={onNotifications} unreadNotifications={unread} onAccount={onAccount} avatarInitials={getInitials(user?.prenom)} />}
       bottomBar={<BottomBar items={tabs} activeId="more" onSelect={onSelectTab} material={material} testID="main-tabs" />}
       floatingAction={<FloatingActionButton accessibilityLabel="Créer" testID="contacts-create" onPress={() => setCreateOpen(true)} material={material} />}
@@ -61,7 +60,7 @@ export function ContactsListScreen({ material = 'solid', onSelectTab, onOpenCont
       {state === 'loading' ? <View style={{ gap: spacing.md }}><Skeleton type="card" density="comfortable" /><Skeleton type="card" density="comfortable" /><Skeleton type="card" density="comfortable" /></View>
         : state === 'error' ? <ErrorState title="Liste indisponible" message="Impossible de charger vos contacts. Vérifiez la connexion puis réessayez." onRetry={() => void contactsQuery.refetch()} />
           : visibleContacts.length === 0 ? <EmptyState type={normalizedSearch ? 'search' : 'generic'} title={normalizedSearch ? 'Aucun résultat' : 'Aucun contact'} message={normalizedSearch ? 'Essayez un autre nom, rôle ou moyen de contact.' : 'Ajoutez les personnes utiles pour les retrouver ici.'} actionLabel={normalizedSearch ? 'Effacer la recherche' : undefined} onAction={normalizedSearch ? () => setSearch('') : undefined} />
-            : <View style={{ gap: spacing.lg }}>{groupedContacts.map(([letter, items]) => <View key={letter} style={{ gap: spacing.sm }}><Text accessibilityRole="header" style={{ color: colors.primaryDark, fontFamily: typography.fonts.bold, fontSize: typography.sizes.md }}>{letter}</Text><AdaptiveGrid columns={canSplit ? 2 : 1}>{items?.map((contact) => <ContactCard key={contact.id} name={contact.nom} details={getContactDetails(contact)} phoneLabel={contact.telephone || contact.email || 'Coordonnées à compléter'} onPress={() => onOpenContact(contact.id)} testID={`contact-card-${contact.id}`} />)}</AdaptiveGrid></View>)}</View>}
+            : <View style={{ gap: spacing.lg }}>{groupedContacts.map(([letter, items]) => <View key={letter} style={{ gap: spacing.sm }}><Text accessibilityRole="header" style={{ color: colors.primaryDark, fontFamily: typography.fonts.bold, fontSize: typography.sizes.md }}>{letter}</Text><AdaptiveGrid>{items?.map((contact) => <ContactCard key={contact.id} name={contact.nom} details={getContactDetails(contact)} phoneLabel={contact.telephone || contact.email || 'Coordonnées à compléter'} onPress={() => onOpenContact(contact.id)} testID={`contact-card-${contact.id}`} />)}</AdaptiveGrid></View>)}</View>}
     </RootScreen>
     <GlobalCreateMenu open={createOpen} onClose={() => setCreateOpen(false)} onSelect={onCreate} material={material} testID="contacts-create-menu" />
     </>;

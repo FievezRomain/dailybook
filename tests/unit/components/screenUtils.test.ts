@@ -50,10 +50,9 @@ describe('screen layout utilities', () => {
     const wishes = fs.readFileSync(path.resolve(__dirname, '../../../features/wishes/screens/WishesListScreen.tsx'), 'utf8');
     const plus = fs.readFileSync(path.resolve(__dirname, '../../../features/plus/screens/PlusHubScreen.tsx'), 'utf8');
     expect(card).toContain("alignSelf: hasConstrainedWidth ? 'center' : undefined");
-    expect(tracking).toContain('maxWidth: split ? undefined : 452, alignSelf: "center"');
-    expect(animals).toContain('maxWidth: splitBody ? undefined : 452, alignSelf: "center"');
-    expect(wishes).toContain('maxWidth: canSplit ? undefined : 420');
-    expect(wishes).toContain('alignSelf: "center"');
+    expect(tracking).toContain('<AdaptiveContent');
+    expect(animals).toContain('<AdaptiveContent');
+    expect(wishes).toContain('<AdaptiveMasonry>');
     expect(plus).toContain("justifyContent: 'center'");
   });
   it('keeps the larger home logo close to the Vasco wordmark', () => {
