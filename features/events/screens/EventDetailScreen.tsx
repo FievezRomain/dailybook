@@ -4,7 +4,7 @@ import { useAnimalsQuery } from '../../../hooks/queries/useAnimalsQuery';
 import { useEventMutations, useEventQuery } from '../../../hooks/queries/useEventsQuery';
 import { ActionSheet, Avatar, Banner, Button, Card, DetailScreen, Dialog, EmptyState, FileItem, Icon, IconButton, MediaViewer, PremiumGate, Skeleton, TopBar, type OverlayActionItem } from '../../../shared/components/ui';
 import type { EventDocument } from '../../../models/EventDocument';
-import { deleteEventDocument, getEventDocumentUrl } from '../../../services/api/EventService';
+import { getEventDocumentUrl } from '../../../services/api/EventService';
 import { useEventWizardStore } from '../../../stores/useEventWizardStore';
 import { spacing, typography } from '../../../theme/scales';
 import { useAppTheme } from '../../../theme/useAppTheme';
@@ -102,7 +102,7 @@ export function EventDetailScreen({ eventId, onBack, onDeleted, initialFeedback,
         return;
       }
       await uploadPendingEventDocuments(event.id, selection.documents);
-      await eventsQuery.refetch();
+      await mutations.refreshEvent(event.id);
       setFeedback({
         tone: 'success',
         title: selection.documents.length > 1 ? 'Documents ajoutés' : 'Document ajouté',
@@ -134,8 +134,7 @@ export function EventDetailScreen({ eventId, onBack, onDeleted, initialFeedback,
   };
   const removeEventDocument = async () => {
     if (!documentToDelete) return;
-    await deleteEventDocument(String(event.id), documentToDelete);
-    await eventsQuery.refetch();
+    await mutations.deleteDocument.mutateAsync({ eventId: String(event.id), filename: documentToDelete });
     setFeedback({
       tone: 'success',
       title: 'Document supprimé',

@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { useQueryClient } from '@tanstack/react-query';
 import { useAnimalsQuery } from '../../../hooks/queries/useAnimalsQuery';
 import { useGroupsQuery } from '../../../hooks/queries/useGroupsQuery';
-import { EVENTS_KEY, useEventMutations } from '../../../hooks/queries/useEventsQuery';
+import { useEventMutations } from '../../../hooks/queries/useEventsQuery';
 import { useEventWizardStore } from '../../../stores/useEventWizardStore';
 import { radii, spacing, typography } from '../../../theme/scales';
 import { useAppTheme } from '../../../theme/useAppTheme';
@@ -33,7 +32,6 @@ export function EventCreateOptionsScreen({ onBack, onCreated, eventId, onClose =
   const setField = useEventWizardStore((state) => state.setField);
   const animals = useAnimalsQuery().data ?? [];
   const groupsQuery = useGroupsQuery();
-  const queryClient = useQueryClient();
   const mutations = useEventMutations({ haptics: false });
   const [reminderOpen, setReminderOpen] = useState(false);
   const [groupsOpen, setGroupsOpen] = useState(false);
@@ -66,23 +64,22 @@ export function EventCreateOptionsScreen({ onBack, onCreated, eventId, onClose =
     let eventPersisted = savedEventId !== undefined;
     try {
       if (eventId !== undefined) {
-        const updated = await mutations.update.mutateAsync({ id: String(eventId), body: buildEventUpdatePayload(form, eventId) });
+        await mutations.update.mutateAsync({ id: String(eventId), body: buildEventUpdatePayload(form, eventId) });
         eventPersisted = true;
-        const savedId = updated?.id ?? eventId;
-        await uploadPendingEventDocuments(savedId, documents, markDocumentUploaded);
-        await queryClient.invalidateQueries({ queryKey: EVENTS_KEY });
+        const uploaded = await uploadPendingEventDocuments(eventId, documents, markDocumentUploaded);
+        if (uploaded.length) await mutations.refreshEvent(eventId);
         await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
-        onCreated(savedId);
+        onCreated(eventId);
       } else {
         let savedId = savedEventId;
         if (savedId === undefined) {
           const created = await mutations.create.mutateAsync(buildEventCreationPayload(form));
-          savedId = created.id;
+          savedId = created.event_id;
           setSavedEventId(savedId);
           eventPersisted = true;
         }
-        await uploadPendingEventDocuments(savedId, documents, markDocumentUploaded);
-        await queryClient.invalidateQueries({ queryKey: EVENTS_KEY });
+        const uploaded = await uploadPendingEventDocuments(savedId, documents, markDocumentUploaded);
+        if (uploaded.length) await mutations.refreshEvent(savedId);
         await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
         onCreated(savedId);
       }

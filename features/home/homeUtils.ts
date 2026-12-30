@@ -3,6 +3,7 @@ import type { Event } from '../../models/Event';
 import type { Objectif } from '../../models/Objectif';
 import type { EventCardType } from '../../shared/components/ui';
 import { isObjectiveStepDone, objectiveDateKey } from '../objectifs/objectiveUtils';
+import { dateKey, eventPeriod } from '../events/eventCalendar';
 
 const eventTypes: Record<string, EventCardType> = { soins: 'care', rdv: 'appointment', balade: 'walk', entrainement: 'training', concours: 'competition', depense: 'expense', autre: 'other' };
 
@@ -19,12 +20,6 @@ export function formatHomeDate(date = new Date()) { const value = new Intl.DateT
 
 export function getEventDate(event: Event) { const raw = `${event.dateevent}${event.heuredebutevent ? `T${event.heuredebutevent}` : 'T00:00:00'}`; const date = new Date(raw); return Number.isNaN(date.getTime()) ? new Date(event.dateevent) : date; }
 
-function dateKey(date: Date) {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
 export function homeEventWindow(now: Date) {
   const lastDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7);
   return { dateFrom: dateKey(now), dateTo: dateKey(lastDay) };
@@ -35,9 +30,10 @@ export function splitHomeEvents(events: readonly Event[], now = new Date()) {
   const today: { event: Event; time: number }[] = [];
   const upcoming: typeof today = [];
   for (const event of events) {
-    if (event.dateevent === dateFrom || (event.dateevent < dateFrom && !isEventCompleted(event))) {
+    const { start, end } = eventPeriod(event);
+    if (start <= dateFrom && (end >= dateFrom || !isEventCompleted(event))) {
       today.push({ event, time: getEventDate(event).getTime() });
-    } else if (event.dateevent > dateFrom && event.dateevent <= dateTo) {
+    } else if (start > dateFrom && start <= dateTo) {
       upcoming.push({ event, time: getEventDate(event).getTime() });
     }
   }
@@ -48,9 +44,9 @@ export function splitHomeEvents(events: readonly Event[], now = new Date()) {
 export function getEventOverdueDays(event: Event, now = new Date()) {
   if (isEventCompleted(event)) return 0;
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const eventDate = getEventDate(event);
-  const eventDay = new Date(eventDate.getFullYear(), eventDate.getMonth(), eventDate.getDate());
-  return Math.max(0, Math.floor((today.getTime() - eventDay.getTime()) / 86_400_000));
+  const civilToday = Date.parse(dateKey(today));
+  const civilEnd = Date.parse(eventPeriod(event).end);
+  return Math.max(0, Math.floor((civilToday - civilEnd) / 86_400_000));
 }
 
 export function formatEventOverdueLabel(days: number) { return `En retard de ${days} jour${days > 1 ? 's' : ''}`; }

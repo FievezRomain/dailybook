@@ -12,7 +12,7 @@ export interface DayAgendaScreenProps { date: string; onBack: () => void; onOpen
 
 export function DayAgendaScreen({ date, onBack, onOpenEvent, onSelectTab }: DayAgendaScreenProps) {
   const { colors } = useAppTheme();
-  const eventsQuery = useEventsQuery();
+  const eventsQuery = useEventsQuery({ dateFrom: date, dateTo: date });
   const animalsQuery = useAnimalsQuery();
   const events = eventsForDate(eventsQuery.data ?? [], date);
   const animals = animalsQuery.data ?? [];

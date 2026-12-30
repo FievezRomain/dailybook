@@ -1,71 +1,52 @@
 import httpClient from './httpClient';
-import { createCrudService } from './factory';
 import { CreateEventPayload, UpdateEventPayload, PatchEventPayload, type AgendaHighlight } from '../../features/events/types';
-import { Event } from '../../models/Event';
-import { FileService, fileDownloadKey } from './FileService';
+import type { Event, EventChanges } from '../../models/Event';
+import { FileService } from './FileService';
 
-const _crud = createCrudService<Event, CreateEventPayload, UpdateEventPayload>('/events');
+export type EventListFilters = {
+  dateFrom?: string;
+  dateTo?: string;
+  includeOverdueOpen?: boolean;
+  animalId?: number;
+  eventTypes?: readonly string[];
+};
 
-export async function getEvents(): Promise<Event[]> {
-  const events = await _crud.getAll();
-  const urls = await FileService.getDownloadUrls(events.flatMap((event) =>
-    (event.documents ?? []).map((document) => ({
-      filename: document.name,
-      ressourceType: 'event' as const,
-      ressourceId: event.id,
-    }))));
-  return events.map((event) => ({
-    ...event,
-    documents: event.documents?.map((document) => ({
-      ...document,
-      url: urls.get(fileDownloadKey({ filename: document.name, ressourceType: 'event', ressourceId: event.id })) ?? document.url,
-    })),
-  }));
+export async function getEvents(filters: EventListFilters = {}, signal?: AbortSignal): Promise<Event[]> {
+  return (await httpClient.get<Event[]>('/events', {
+    params: {
+      date_from: filters.dateFrom,
+      date_to: filters.dateTo,
+      include_overdue_open: filters.includeOverdueOpen,
+      animal_ids: filters.animalId === undefined ? undefined : [filters.animalId],
+      event_types: filters.eventTypes,
+    },
+    paramsSerializer: { indexes: null },
+    signal,
+  })).data;
 }
 export async function getAgendaHighlights(year: number): Promise<AgendaHighlight[]> {
   const response = await httpClient.get('/events/highlights', { params: { year } });
   return response.data;
 }
-export async function deleteEvent(id: string, scope: 'occurrence' | 'following' | 'series' = 'occurrence'): Promise<void> {
-  await httpClient.delete(`/events/${id}`, { params: { scope } });
-}
-
-export async function getHomeEvents(dateFrom: string, dateTo: string): Promise<Event[]> {
-  const response = await httpClient.get<Event[]>('/events', {
-    params: { date_from: dateFrom, date_to: dateTo, include_overdue_open: true },
-  });
-  return response.data;
+export async function deleteEvent(id: string, scope: 'occurrence' | 'following' | 'series' = 'occurrence') {
+  return (await httpClient.delete<EventChanges>(`/events/${id}`, { params: { scope, response: 'changes' } })).data;
 }
 
 export async function getEvent(eventId: number): Promise<Event> {
   return (await httpClient.get<Event>(`/events/${eventId}`)).data;
 }
 
-export async function createEvent(body: CreateEventPayload): Promise<Event> {
-  const response = await httpClient.post('/events', body);
-  const data: Event | Event[] = response.data;
-  if (!Array.isArray(data)) return data;
-  const candidates = data.filter((event) => event.eventtype === body.eventtype && event.dateevent === body.dateevent && event.nom === body.nom);
-  const created = candidates.sort((a, b) => b.id - a.id)[0];
-  if (!created) throw new Error("Le backend n'a pas confirmé la création de l'événement.");
-  return created;
+export async function createEvent(body: CreateEventPayload) {
+  return (await httpClient.post<EventChanges>('/events', body, { params: { response: 'changes' } })).data;
 }
 
-export async function updateEvent(id: string, body: UpdateEventPayload): Promise<Event> {
-  const response = await httpClient.put(`/events/${id}`, body);
-  const data: Event | Event[] = response.data;
-  if (!Array.isArray(data)) return data;
-  const updated = data.find((event) => event.id === Number(id));
-  if (!updated) throw new Error("Le backend n'a pas confirmé la modification de l'événement.");
-  return updated;
+export async function updateEvent(id: string, body: UpdateEventPayload) {
+  return (await httpClient.put<EventChanges>(`/events/${id}`, body, { params: { response: 'changes' } })).data;
 }
 
 /** Mise à jour partielle : état, commentaire, note, dépense */
-export async function patchEvent(eventId: string, body: PatchEventPayload): Promise<Event> {
-  const { data } = await httpClient.patch<Event[]>(`/events/${eventId}`, body, { params: { only_event: true } });
-  const event = data.find((item) => item.id === Number(eventId));
-  if (!event) throw new Error("Le backend n'a pas confirmé la modification de l'événement.");
-  return event;
+export async function patchEvent(eventId: string, body: PatchEventPayload) {
+  return (await httpClient.patch<EventChanges>(`/events/${eventId}`, body, { params: { response: 'changes' } })).data;
 }
 
 export async function getEventDocumentUrl(eventId: string, filename: string): Promise<string> {

@@ -128,7 +128,6 @@ export function AnimalsWorkspaceScreen({
   const animalsQuery = useAnimalsQuery();
   const mutations = useAnimalMutations();
   const notificationsQuery = useNotificationsQuery();
-  const eventsQuery = useEventsQuery();
   const eventMutations = useEventMutations();
   const animals = useMemo(
     () => sortAnimalsForWorkspace(animalsQuery.data ?? []),
@@ -160,6 +159,10 @@ export function AnimalsWorkspaceScreen({
   const appliedPreferredAnimalId = useRef<number | undefined>(undefined);
   const selected =
     animals.find((animal) => animal.id === selectedId) ?? animals[0];
+  const eventsQuery = useEventsQuery(
+    { animalId: selected?.id, eventTypes: ["soins", "rdv"] },
+    Boolean(selected && workspaceTab === "health"),
+  );
   const canManageSelected = selected ? isOwnedAnimal(selected) : false;
   const picturesQuery = useAnimalBodyPicturesQuery(
     selected ? String(selected.id) : "",
@@ -211,7 +214,7 @@ export function AnimalsWorkspaceScreen({
     void Promise.all([
       animalsQuery.refetch(),
       notificationsQuery.refetch(),
-      eventsQuery.refetch(),
+      workspaceTab === "health" && selected ? eventsQuery.refetch() : Promise.resolve(),
       selected ? picturesQuery.refetch() : Promise.resolve(),
     ]);
   const addPicture = async (date = new Date().toISOString().slice(0, 10)) => {

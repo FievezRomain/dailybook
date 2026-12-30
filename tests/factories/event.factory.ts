@@ -1,4 +1,4 @@
-import type { Event } from '../../models/Event';
+import type { Event, EventChanges } from '../../models/Event';
 
 let counter = 1;
 
@@ -34,6 +34,10 @@ export const createMockDepenseEvent = (o: Partial<Event> = {}) =>
 
 export const createMockAutreEvent = (o: Partial<Event> = {}) =>
   createMockEvent({ eventtype: 'autre', ...o });
+
+export function eventChanges(event: Event): EventChanges {
+  return { event_id: event.id, upserted: [event], removed_ids: [] };
+}
 
 export function resetEventCounter() {
   counter = 1;

@@ -2,6 +2,9 @@ import type { Event } from '../../models/Event';
 import type { AgendaHighlight } from './types';
 import type { VascoColors } from '../../theme/semantic';
 import { toEventCardType } from '../home/homeUtils';
+import { dateKey, eventCoversDay } from './eventCalendar';
+
+export { dateKey } from './eventCalendar';
 
 const EVENT_TYPE_ALIASES = new Map([
   ['appointment', 'rdv'], ['rendez-vous', 'rdv'], ['rendezvous', 'rdv'],
@@ -28,8 +31,8 @@ export function canonicalEventType(value: string) {
 
 export function filterAgendaEvents(events: readonly Event[], date: string, query: string, selectedTypes: readonly string[], selectedAnimalIds: readonly number[] = []) {
   const normalizedQuery = query.trim().toLocaleLowerCase('fr-FR');
-  const globalFilterActive = Boolean(normalizedQuery || selectedTypes.length || selectedAnimalIds.length);
-  const source = globalFilterActive ? events : eventsForDate(events, date);
+  const filtersActive = Boolean(normalizedQuery || selectedTypes.length || selectedAnimalIds.length);
+  const source = filtersActive ? events : eventsForDate(events, date);
   return source
     .filter((event) => !selectedTypes.length || selectedTypes.includes(canonicalEventType(event.eventtype)))
     .filter((event) => !selectedAnimalIds.length || selectedAnimalIds.some((animalId) => event.animaux.includes(animalId)))
@@ -45,26 +48,29 @@ export function groupAgendaHighlights(highlights: readonly AgendaHighlight[]) {
   }, {});
 }
 
-export function dateKey(date: Date) { const year = date.getFullYear(); const month = String(date.getMonth() + 1).padStart(2, '0'); const day = String(date.getDate()).padStart(2, '0'); return `${year}-${month}-${day}`; }
-export function eventsForDate(events: readonly Event[], date: string) { return events.filter((event) => event.dateevent.slice(0, 10) === date).sort((a, b) => (a.heuredebutevent ?? '').localeCompare(b.heuredebutevent ?? '')); }
+export function eventsForDate(events: readonly Event[], date: string) {
+  return events.filter((event) => eventCoversDay(event, date))
+    .sort((a, b) => (a.heuredebutevent ?? '').localeCompare(b.heuredebutevent ?? ''));
+}
 export function formatAgendaMonth(date: string) { const label = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(new Date(`${date}T12:00:00`)); return label.charAt(0).toUpperCase() + label.slice(1); }
 export function formatAgendaDay(date: string, full = true) { const label = new Intl.DateTimeFormat('fr-FR', full ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long' }).format(new Date(`${date}T12:00:00`)); return label.charAt(0).toLocaleUpperCase('fr-FR') + label.slice(1); }
 export function formatAgendaEmptyMessage(date: string) { return `Rien de prévu pour le ${formatAgendaDay(date).toLocaleLowerCase('fr-FR')}.`; }
-export function buildAgendaMarks(events: readonly Event[], colors: VascoColors) {
+export function buildAgendaMarks(
+  events: readonly Event[], colors: VascoColors, { dateFrom, dateTo }: { dateFrom: string; dateTo: string },
+) {
   const tone = new Map<ReturnType<typeof toEventCardType>, string>([
     ['care', colors.eventSoins], ['appointment', colors.eventRdv], ['walk', colors.eventBalade],
     ['training', colors.eventEntrainement], ['competition', colors.eventConcours],
     ['expense', colors.eventDepense], ['other', colors.eventAutre],
   ]);
-  const byDate = new Map<string, { dots: { key: string; color: string }[] }>();
-  for (const event of events) {
-    const key = event.dateevent.slice(0, 10);
-    const type = toEventCardType(event.eventtype);
-    const mark = byDate.get(key) ?? { dots: [] };
-    if (mark.dots.length < 3 && !mark.dots.some((dot) => dot.key === type)) {
-      mark.dots.push({ key: type, color: tone.get(type) ?? colors.eventAutre });
+  const marks = new Map<string, { dots: { key: string; color: string }[] }>();
+  const cursor = new Date(`${dateFrom}T12:00:00`);
+  for (let day = dateKey(cursor); day <= dateTo; day = dateKey(cursor)) {
+    const types = new Set(events.filter((event) => eventCoversDay(event, day)).map((event) => toEventCardType(event.eventtype)));
+    if (types.size) {
+      marks.set(day, { dots: [...types].slice(0, 3).map((key) => ({ key, color: tone.get(key) ?? colors.eventAutre })) });
     }
-    byDate.set(key, mark);
+    cursor.setDate(cursor.getDate() + 1);
   }
-  return Object.fromEntries(byDate);
+  return Object.fromEntries(marks);
 }

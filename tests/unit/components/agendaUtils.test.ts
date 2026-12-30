@@ -1,4 +1,6 @@
-import { agendaEventTypeOptions, canonicalEventType, eventsForDate, filterAgendaEvents, formatAgendaDay, formatAgendaEmptyMessage, formatAgendaMonth, groupAgendaHighlights } from '../../../features/events/agendaUtils';
+import { agendaEventTypeOptions, buildAgendaMarks, canonicalEventType, eventsForDate, filterAgendaEvents, formatAgendaDay, formatAgendaEmptyMessage, formatAgendaMonth, groupAgendaHighlights } from '../../../features/events/agendaUtils';
+import { calendarWindow } from '../../../features/events/eventCalendar';
+import type { VascoColors } from '../../../theme/semantic';
 import { tabs } from '../../../features/home/mainTabs';
 import type { Event } from '../../../models/Event';
 const event = (id: number, dateevent: string, time: string): Event => ({ id, nom: `E${id}`, dateevent, heuredebutevent: time, animaux: [], eventtype: 'soins' });
@@ -6,6 +8,20 @@ describe('agendaUtils', () => { it('filtre et trie une journée', () => expect(e
 
 it('conserve dans l’agenda un événement masqué de l’historique santé', () => {
   expect(eventsForDate([{ ...event(4, '2026-08-09', '10:00'), todisplay: false }], '2026-08-09').map(({ id }) => id)).toEqual([4]);
+});
+
+it('affiche la même balade sur chaque jour inclus dans la période visible', () => {
+  const walk: Event = {
+    ...event(8, '2026-07-28', '10:00'), eventtype: 'balade', calendar_end: '2026-08-02',
+  };
+  const care: Event = { ...event(9, '2026-07-28', '09:00'), datefinsoins: '2026-08-02', eventtype: 'soins' };
+  expect(eventsForDate([walk, care], '2026-08-01')).toEqual([walk]);
+  expect(eventsForDate([walk, care], '2026-08-02')).toEqual([walk]);
+  expect(eventsForDate([walk, care], '2026-08-03')).toEqual([]);
+  expect(calendarWindow('2026-08-15')).toEqual({ dateFrom: '2026-07-27', dateTo: '2026-09-06' });
+  const colors = { eventBalade: '#123456' } as VascoColors;
+  expect(Object.keys(buildAgendaMarks([walk], colors, { dateFrom: '2026-08-01', dateTo: '2026-08-07' })))
+    .toEqual(['2026-08-01', '2026-08-02']);
 });
 
 it('recherche sur tous les événements sans tenir compte de la date sélectionnée', () => {

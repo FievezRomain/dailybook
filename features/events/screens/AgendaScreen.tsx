@@ -52,6 +52,7 @@ import {
   formatAgendaEmptyMessage,
   groupAgendaHighlights,
 } from "../agendaUtils";
+import { calendarWindow } from "../eventCalendar";
 import { getAnimalPresence, isSharedAnimal, sortAnimalsForWorkspace } from "../../animals/animalWorkspaceUtils";
 
 export interface AgendaScreenProps {
@@ -78,7 +79,6 @@ export function AgendaScreen({
 }: AgendaScreenProps) {
   const { colors } = useAppTheme();
   const user = useAuthStore((state) => state.user);
-  const eventsQuery = useEventsQuery();
   const animalsQuery = useAnimalsQuery();
   const notificationsQuery = useNotificationsQuery();
   const storedDate = useCalendarUIStore((state) => state.selectedDate);
@@ -91,6 +91,8 @@ export function AgendaScreen({
   const setSelectedAnimalIds = useCalendarUIStore((state) => state.setAnimalFilters);
   const selectedDate = storedDate ?? dateKey(new Date());
   const [visibleMonth, setVisibleMonth] = useState(selectedDate);
+  const window = useMemo(() => calendarWindow(visibleMonth), [visibleMonth]);
+  const eventsQuery = useEventsQuery(window);
   const highlightsQuery = useAgendaHighlightsQuery(
     Number(visibleMonth.slice(0, 4)),
   );
@@ -107,8 +109,8 @@ export function AgendaScreen({
     [events, query, selectedAnimalIds, selectedDate, selectedTypes],
   );
   const marks = useMemo(
-    () => buildAgendaMarks(events, colors),
-    [colors, events],
+    () => buildAgendaMarks(events, colors, window),
+    [colors, events, window],
   );
   const highlightsByDate = useMemo(
     () => groupAgendaHighlights(highlightsQuery.data ?? []),
@@ -182,7 +184,7 @@ export function AgendaScreen({
               onChangeText={setQuery}
               onClear={() => setQuery("")}
               label="Rechercher un événement"
-              placeholder="Rechercher un événement"
+              placeholder="Rechercher dans la période affichée"
               noResults={searchActive && displayedEvents.length === 0}
             />
           </View>

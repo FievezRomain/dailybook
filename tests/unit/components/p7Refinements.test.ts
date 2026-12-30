@@ -107,12 +107,12 @@ describe('P7.f visual refinements', () => {
     expect(detail).toContain('testID="event-add-pdf"');
     expect(detail).toContain('<MediaViewer');
     expect(detail).toContain('onDeleteRequest=');
-    expect(detail).toContain('await deleteEventDocument(String(event.id), documentToDelete)');
+    expect(detail).toContain('mutations.deleteDocument.mutateAsync({ eventId: String(event.id), filename: documentToDelete })');
     expect(detail).toContain('testID="event-document-delete-dialog"');
     expect(detail).not.toContain('<EventDocumentAddSheet');
     expect(detail).not.toContain('title="Aucun document"');
     expect(options).toContain('useEventMutations({ haptics: false })');
-    expect(options).toContain('await queryClient.invalidateQueries({ queryKey: EVENTS_KEY })');
+    expect(options).toContain('await mutations.refreshEvent(savedId)');
     expect(options).toContain('L’événement est enregistré, mais au moins une modification de document n’a pas pu aboutir.');
     expect(agenda).toContain('<Snackbar visible={Boolean(feedback)}');
     expect(navigator).toContain('setAgendaFeedback("Événement enregistré.")');
@@ -127,7 +127,8 @@ describe('P7.f visual refinements', () => {
     expect(files).toContain("post<BatchDownloadResponse[]>('/files/download-urls'");
     expect(files).toContain('index += 100');
     expect(animals).toContain('FileService.getDownloadUrls');
-    expect(events).toContain('FileService.getDownloadUrls');
+    expect(events).toContain("FileService.getDownloadUrl(filename, 'event', eventId)");
+    expect(events).not.toContain('FileService.getDownloadUrls');
     expect(wishes).toContain('FileService.getDownloadUrls');
     expect(groups).toContain('FileService.getDownloadUrls');
   });
