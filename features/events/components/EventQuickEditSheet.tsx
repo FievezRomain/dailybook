@@ -21,7 +21,7 @@ export function EventQuickEditSheet({ event, onClose, onSave }: { event: Event; 
   const initialPlacement = String(source.placement ?? '');
   const initialExpense = event.depense == null ? '' : String(event.depense);
   const initialComment = event.commentaire ?? '';
-  const initialState = ['completed', 'terminé', 'termine', 'done', 'true'].includes(String(event.state).toLocaleLowerCase('fr-FR')) ? 'completed' : 'pending';
+  const initialState = event.is_completed ? 'completed' : 'pending';
   const [note, setNote] = useState<number | undefined>(initialNote);
   const [placement, setPlacement] = useState(initialPlacement);
   const [expense, setExpense] = useState(initialExpense);

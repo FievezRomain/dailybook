@@ -33,7 +33,6 @@ export function getGoogleSigninModule(): GoogleSigninModule | null {
   }
 
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports, global-require
     cached = require('@react-native-google-signin/google-signin') as GoogleSigninModule;
   } catch {
     cached = null;

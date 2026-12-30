@@ -101,7 +101,7 @@ export function AgendaScreen({
   const [draftTypes, setDraftTypes] = useState<string[]>([]);
   const [draftAnimalIds, setDraftAnimalIds] = useState<number[]>([]);
   const [animalHistoryExpanded, setAnimalHistoryExpanded] = useState(false);
-  const events = eventsQuery.data ?? [];
+  const events = useMemo(() => eventsQuery.data ?? [], [eventsQuery.data]);
   const animals = animalsQuery.data ?? [];
   const searchActive = query.trim().length > 0;
   const displayedEvents = useMemo(

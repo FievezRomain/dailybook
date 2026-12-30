@@ -27,7 +27,7 @@ interface ContactsListScreenProps {
   onBack: () => void;
 }
 
-export function ContactsListScreen({ material = 'solid', onSelectTab, onOpenContact, onCreateContact, onCreate, onNotifications, onAccount, onBack }: ContactsListScreenProps) {
+export function ContactsListScreen({ material = 'solid', onSelectTab, onOpenContact, onCreate, onNotifications, onAccount, onBack }: ContactsListScreenProps) {
   const { colors } = useAppTheme();
   const { canSplit } = useResponsiveLayout();
   const user = useAuthStore((state) => state.user);
@@ -37,7 +37,7 @@ export function ContactsListScreen({ material = 'solid', onSelectTab, onOpenCont
   const search = filters.search;
   const setSearch = (value: string) => setFilters((current) => ({ ...current, search: value }));
   const [createOpen, setCreateOpen] = useState(false);
-  const contacts = contactsQuery.data ?? [];
+  const contacts = useMemo(() => contactsQuery.data ?? [], [contactsQuery.data]);
   const normalizedSearch = normalizeContactSearch(search);
   const visibleContacts = useMemo(() => contacts
     .filter((contact) => normalizeContactSearch(`${contact.nom} ${contact.profession ?? ''} ${contact.telephone ?? ''} ${contact.email ?? ''}`).includes(normalizedSearch))

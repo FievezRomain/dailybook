@@ -42,7 +42,7 @@ const group = { id: 7, name: 'Écurie', active: true };
 const eventPayload = { dateevent: '2026-04-04', eventtype: 'balade', animaux: [8], nom: 'Balade' };
 const event = { ...eventPayload, id: 5, state: 'pending' } as unknown as Event;
 const eventOther = { ...event, id: 6 };
-const objective = { id: 14, title: 'Reprise', datedebut: new Date('2026-04-01'), datefin: new Date('2026-04-16'), animaux: [8], sousetapes: [{ id: 38, etape: 'Marcher', state: false, order: 0 }, { id: 39, etape: 'Trottiner', state: false, order: 1 }] } satisfies Objectif;
+const objective = { status: 'in_progress', id: 14, title: 'Reprise', datedebut: new Date('2026-04-01'), datefin: new Date('2026-04-16'), animaux: [8], sousetapes: [{ id: 38, etape: 'Marcher', state: false, order: 0 }, { id: 39, etape: 'Trottiner', state: false, order: 1 }] } satisfies Objectif;
 
 it('charge les mesures et les photos pour un animal sélectionné uniquement', async () => {
   animals.getAnimalBodyPictures.mockResolvedValue([]);
@@ -145,7 +145,7 @@ it.each([true, false])('teste la modification complète et le retour arrière de
 it('préserve les autres événements, transmet la portée de série et réconcilie la mise à jour partielle', async () => {
   const client = createQueryTestClient();
   client.setQueryData(EVENTS_KEY, [event, eventOther]);
-  events.patchEvent.mockRejectedValueOnce(offline).mockResolvedValueOnce(event);
+  events.patchEvent.mockRejectedValueOnce(offline).mockResolvedValueOnce({ ...event, state: 'completed', is_completed: true });
   events.deleteEvent.mockRejectedValueOnce(offline).mockResolvedValueOnce(undefined);
   const { result } = renderHook(useEventMutations, { wrapper: createQueryWrapper(client) });
   const patch = () => result.current.patch.mutateAsync({ id: '5', body: { state: 'completed' } });
@@ -154,7 +154,7 @@ it('préserve les autres événements, transmet la portée de série et réconci
   await act(async () => { await expect(patch()).rejects.toBe(offline); await expect(remove()).rejects.toBe(offline); });
   expect(client.getQueryData(EVENTS_KEY)).toEqual([event, eventOther]);
   await act(async () => { await patch(); });
-  expect(client.getQueryData(EVENTS_KEY)).toEqual([{ ...event, state: 'completed', syncing: false }, eventOther]);
+  expect(client.getQueryData(EVENTS_KEY)).toEqual([{ ...event, state: 'completed', is_completed: true, syncing: false }, eventOther]);
   await act(async () => { await remove(); });
   expect(events.deleteEvent).toHaveBeenLastCalledWith('5', 'series');
 });
@@ -180,7 +180,7 @@ it('met à jour une seule sous-étape et annule ce changement lorsque le serveur
   const second = { ...objective, id: 15 };
   client.setQueryData(OBJECTIFS_KEY, [objective, second]);
   const request = { objectiveId: '14', subtaskId: 38, state: true };
-  objectives.updateSubtaskState.mockRejectedValueOnce(offline).mockResolvedValueOnce({ id: 38, state: true });
+  objectives.updateSubtaskState.mockRejectedValueOnce(offline).mockResolvedValueOnce({ id: 38, state: true, objective_status: 'in_progress' });
   const { result } = renderHook(useObjectifMutations, { wrapper: createQueryWrapper(client) });
   await act(async () => { await expect(result.current.updateSubtask.mutateAsync(request)).rejects.toBe(offline); });
   expect(client.getQueryData(OBJECTIFS_KEY)).toEqual([objective, second]);

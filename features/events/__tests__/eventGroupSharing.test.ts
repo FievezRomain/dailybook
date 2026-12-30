@@ -33,7 +33,6 @@ describe('getEligibleEventGroups', () => {
   });
 
   it('offers the originating group for an animal shared with the user', () => {
-    const animals = [{ id: 10, nom: 'Partagé', provenance: 'group' }] as Animal[];
     expect(getEligibleEventGroups([group(1, [10]), group(2, [20])], [10]).map(({ id }) => id)).toEqual([1]);
   });
 

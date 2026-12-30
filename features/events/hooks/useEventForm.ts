@@ -12,7 +12,7 @@ export function useEventForm(actionType: string, event: Record<string, unknown> 
   const [loading, setLoading] = useState(false);
 
   const initValues = () => {
-    Object.entries(event).forEach(([key, value]) => setValue(key as any, value));
+    Object.entries(event).forEach(([key, value]) => setValue(key, value));
   };
 
   const resetValues = () => reset({});

@@ -36,7 +36,7 @@ describe('useNotificationsQuery', () => {
     const notifications = [
       { id: 1, message: 'Test', is_read: false },
       { id: 2, message: 'Test 2', is_read: true },
-    ] as any[];
+    ];
     mockedGetNotifications.mockResolvedValue(notifications);
 
     const { result } = renderHook(() => useNotificationsQuery(), { wrapper: createQueryWrapper() });
@@ -58,13 +58,13 @@ describe('useNotificationMutations — markAllAsRead', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
   it('markAllAsRead mutation calls NotificationService.markAllAsRead', async () => {
-    mockedMarkAllAsRead.mockResolvedValue(undefined as any);
+    mockedMarkAllAsRead.mockResolvedValue(undefined);
     mockedGetNotifications.mockResolvedValue([]);
 
     const { result } = renderHook(() => useNotificationMutations(), { wrapper: createQueryWrapper() });
 
     await act(async () => {
-      await result.current.markAllAsRead.mutateAsync(undefined as any);
+      await result.current.markAllAsRead.mutateAsync(undefined);
     });
 
     expect(mockedMarkAllAsRead).toHaveBeenCalledTimes(1);
@@ -75,10 +75,10 @@ describe('useNotificationMutations — markAllAsRead', () => {
     const notifications = [
       { id: 1, message: 'A', is_read: false },
       { id: 2, message: 'B', is_read: false },
-    ] as any[];
+    ];
     mockedGetNotifications.mockResolvedValue(notifications);
 
-    let resolveMarkRead!: (v: any) => void;
+    let resolveMarkRead!: (value: Awaited<ReturnType<typeof mockedMarkAllAsRead>>) => void;
     mockedMarkAllAsRead.mockImplementation(
       () => new Promise((res) => { resolveMarkRead = res; }),
     );
@@ -89,11 +89,11 @@ describe('useNotificationMutations — markAllAsRead', () => {
     await waitFor(() => expect(queryResult.current.isSuccess).toBe(true));
 
     act(() => {
-      mutResult.current.markAllAsRead.mutate(undefined as any);
+      mutResult.current.markAllAsRead.mutate(undefined);
     });
 
     await waitFor(() =>
-      expect(queryResult.current.data?.every((n: any) => n.is_read)).toBe(true),
+      expect(queryResult.current.data?.every((n) => n.is_read)).toBe(true),
     );
 
     resolveMarkRead(undefined);
@@ -106,7 +106,7 @@ describe('useNotificationMutations — individual actions', () => {
 
   it('optimistically toggles read state and rolls back on failure', async () => {
     const wrapper = createQueryWrapper();
-    mockedGetNotifications.mockResolvedValue([{ id: 1, message: 'A', is_read: false }] as any[]);
+    mockedGetNotifications.mockResolvedValue([{ id: 1, message: 'A', is_read: false }]);
     let rejectSetRead!: (error: Error) => void;
     mockedSetRead.mockImplementation(() => new Promise((_resolve, reject) => { rejectSetRead = reject; }));
     const { result: queryResult } = renderHook(() => useNotificationsQuery(), { wrapper });
@@ -122,7 +122,7 @@ describe('useNotificationMutations — individual actions', () => {
 
   it('optimistically removes a notification and rolls back on failure', async () => {
     const wrapper = createQueryWrapper();
-    mockedGetNotifications.mockResolvedValue([{ id: 1, message: 'A', is_read: false }] as any[]);
+    mockedGetNotifications.mockResolvedValue([{ id: 1, message: 'A', is_read: false }]);
     let rejectDelete!: (error: Error) => void;
     mockedDeleteNotification.mockImplementation(() => new Promise((_resolve, reject) => { rejectDelete = reject; }));
     const { result: queryResult } = renderHook(() => useNotificationsQuery(), { wrapper });

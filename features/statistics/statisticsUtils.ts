@@ -144,18 +144,32 @@ export function getExpenseGroupLabel(event: Event): string {
 
 function canonicalExpenseGroupLabel(value: string): string {
   const normalized = value.trim().toLocaleLowerCase('fr-FR');
-  const known = { concours: 'Concours', rdv: 'Rendez-vous', 'rendez-vous': 'Rendez-vous', entrainement: 'Entraînement', entraînement: 'Entraînement', balade: 'Balade', soins: 'Soins', soin: 'Soins', depense: 'Dépense', dépense: 'Dépense', autre: 'Autre' } as Record<string, string>;
-  return known[normalized] ?? `${normalized.charAt(0).toLocaleUpperCase('fr-FR')}${normalized.slice(1)}`;
+  return expenseGroupLabels.get(normalized) ?? `${normalized.charAt(0).toLocaleUpperCase('fr-FR')}${normalized.slice(1)}`;
+}
+
+const expenseGroupLabels = new Map([
+  ['concours', 'Concours'], ['rdv', 'Rendez-vous'], ['rendez-vous', 'Rendez-vous'],
+  ['entrainement', 'Entraînement'], ['entraînement', 'Entraînement'], ['balade', 'Balade'],
+  ['soins', 'Soins'], ['soin', 'Soins'], ['depense', 'Dépense'], ['dépense', 'Dépense'], ['autre', 'Autre'],
+]);
+
+function groupStatisticEvents(data: EventStatisticsData | undefined, key: (event: Event) => string) {
+  const groups = new Map<string, Event[]>();
+  for (const event of getStatisticEvents(data)) {
+    const label = key(event);
+    const group = groups.get(label);
+    if (group) group.push(event);
+    else groups.set(label, [event]);
+  }
+  return groups;
 }
 
 export function groupExpenseEvents(data?: EventStatisticsData): Array<[string, Event[]]> {
-  const groups = getStatisticEvents(data).reduce<Record<string, Event[]>>((result, event) => {
-    const label = getExpenseGroupLabel(event);
-    (result[label] ??= []).push(event);
-    return result;
-  }, {});
-  const chartOrder = getExpenseCategoryData(data).map((item) => item.label);
-  return chartOrder.flatMap((label) => groups[label] ? [[label, groups[label]] as [string, Event[]]] : []);
+  const groups = groupStatisticEvents(data, getExpenseGroupLabel);
+  return getExpenseCategoryData(data).flatMap(({ label }) => {
+    const events = groups.get(label);
+    return events ? [[label, events]] : [];
+  });
 }
 
 export function getExpenseGroupTotal(events: readonly Event[]): number {
@@ -238,10 +252,6 @@ export function getStatisticEvents(data?: EventStatisticsData) {
 }
 
 export function groupStatisticEventsByDate(data?: EventStatisticsData): Array<[string, Event[]]> {
-  const groups = getStatisticEvents(data).reduce<Record<string, Event[]>>((result, event) => {
-    const date = event.dateevent.slice(0, 10);
-    (result[date] ??= []).push(event);
-    return result;
-  }, {});
-  return Object.entries(groups).sort(([left], [right]) => right.localeCompare(left));
+  const groups = groupStatisticEvents(data, (event) => event.dateevent.slice(0, 10));
+  return [...groups].sort(([left], [right]) => right.localeCompare(left));
 }

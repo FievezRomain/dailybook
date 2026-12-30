@@ -27,7 +27,7 @@ interface GroupsListScreenProps {
   onBack: () => void;
 }
 
-export function GroupsListScreen({ material = 'solid', onSelectTab, onOpenGroup, onOpenInvitation, onCreateGroup, onCreate, onNotifications, onAccount, onBack }: GroupsListScreenProps) {
+export function GroupsListScreen({ material = 'solid', onSelectTab, onOpenGroup, onOpenInvitation, onCreate, onNotifications, onAccount, onBack }: GroupsListScreenProps) {
   const { colors } = useAppTheme();
   const { canSplit } = useResponsiveLayout();
   const user = useAuthStore((state) => state.user);
@@ -38,7 +38,7 @@ export function GroupsListScreen({ material = 'solid', onSelectTab, onOpenGroup,
   const { filters, setFilters } = useListExplorationState('groups', initialGroupFilters);
   const search = filters.search;
   const setSearch = (value: string) => setFilters((current) => ({ ...current, search: value }));
-  const groups = groupsQuery.data ?? [];
+  const groups = useMemo(() => groupsQuery.data ?? [], [groupsQuery.data]);
   const normalizedSearch = search.trim().toLocaleLowerCase('fr-FR');
   const visibleGroups = useMemo(() => groups.filter((group) => [group.name, group.informations].some((value) => value?.toLocaleLowerCase('fr-FR').includes(normalizedSearch))), [groups, normalizedSearch]);
   const invitations = invitationsQuery.data ?? [];

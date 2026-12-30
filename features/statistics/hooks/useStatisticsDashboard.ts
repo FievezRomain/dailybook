@@ -1,14 +1,9 @@
-import { useMemo } from 'react';
 import { useStatisticsQuery } from '../../../hooks/queries/useStatisticsQuery';
 import { buildStatisticsQuery } from '../statisticsUtils';
 import type { StatisticsPeriod } from '../types';
 
 export function useStatisticsDashboard(period: StatisticsPeriod, animalIds: readonly number[], periodAnchor: Date) {
-  const animalKey = animalIds.join(',');
-  const parameters = useMemo(
-    () => buildStatisticsQuery(period, animalIds, periodAnchor),
-    [animalKey, period, periodAnchor],
-  );
+  const parameters = buildStatisticsQuery(period, animalIds, periodAnchor);
   const singleAnimal = animalIds.length === 1;
   const poids = useStatisticsQuery('poids', parameters, singleAnimal);
   const tailles = useStatisticsQuery('tailles', parameters, singleAnimal);

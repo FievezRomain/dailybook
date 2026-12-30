@@ -7,8 +7,8 @@ export type SubTaskPayload = {
 
 export type CreateObjectifPayload = {
   title: string;
-  datedebut: string;
-  datefin: string;
+  datedebut: string | null;
+  datefin: string | null;
   animaux: number[];
   sousetapes?: SubTaskPayload[];
 };

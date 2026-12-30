@@ -12,7 +12,7 @@ import type { LinkedAnimalData } from './linkedAnimalsUtils';
 export type EventCardStatus = 'overdue';
 export interface EventCardProps { type: EventCardType; date: string; time?: string; duration?: string; title: string; description?: string; animals?: readonly LinkedAnimalData[]; status?: EventCardStatus; statusLabel?: string; completed?: boolean; completionPending?: boolean; onCompletedChange?: (completed: boolean) => void; onPress?: () => void; testID?: string }
 
-export function EventCard({ type, date, time, duration, title, description, animals = [], status, statusLabel, completed, completionPending = false, onCompletedChange, onPress, testID }: EventCardProps) {
+export function EventCard({ type, date, time, duration, title, description, animals = [], statusLabel, completed, completionPending = false, onCompletedChange, onPress, testID }: EventCardProps) {
   const { colors } = useAppTheme(); const visual = resolveEventVisual(colors, type);
   const typeLabel = eventTypePresentation[type].label;
   const shownDate = date;

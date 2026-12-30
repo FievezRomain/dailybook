@@ -68,7 +68,7 @@ describe('useAnimalMutations — create', () => {
     const { result } = renderHook(() => useAnimalMutations(), { wrapper: createQueryWrapper() });
 
     await act(async () => {
-      await result.current.create.mutateAsync({ nom: 'Naya', espece: 'Cheval' } as any);
+      await result.current.create.mutateAsync({ nom: 'Naya', espece: 'Cheval' });
     });
 
     expect(mockedCreateAnimal).toHaveBeenCalledWith({ nom: 'Naya', espece: 'Cheval' });
@@ -78,7 +78,7 @@ describe('useAnimalMutations — create', () => {
     const wrapper = createQueryWrapper();
     mockedGetAnimals.mockResolvedValue([createMockAnimal({ id: 1 })]);
 
-    let resolveCreate!: (v: any) => void;
+    let resolveCreate!: (value: Awaited<ReturnType<typeof mockedCreateAnimal>>) => void;
     mockedCreateAnimal.mockImplementation(
       () => new Promise((res) => { resolveCreate = res; }),
     );
@@ -89,7 +89,7 @@ describe('useAnimalMutations — create', () => {
     await waitFor(() => expect(queryResult.current.isSuccess).toBe(true));
 
     act(() => {
-      mutResult.current.create.mutate({ nom: 'Optimiste', espece: 'Cheval' } as any);
+      mutResult.current.create.mutate({ nom: 'Optimiste', espece: 'Cheval' });
     });
 
     await waitFor(() =>
@@ -112,7 +112,7 @@ describe('useAnimalMutations — create', () => {
     await waitFor(() => expect(queryResult.current.isSuccess).toBe(true));
 
     await act(async () => {
-      try { await mutResult.current.create.mutateAsync({ nom: 'Fail', espece: 'Cheval' } as any); }
+      try { await mutResult.current.create.mutateAsync({ nom: 'Fail', espece: 'Cheval' }); }
       catch {}
     });
 
@@ -131,10 +131,10 @@ describe('useAnimalMutations — update', () => {
     const { result } = renderHook(() => useAnimalMutations(), { wrapper: createQueryWrapper() });
 
     await act(async () => {
-      await result.current.update.mutateAsync({ id: '1', body: { nom: 'Naya modifiée' } as any });
+      await result.current.update.mutateAsync({ id: '1', body: { id: 1, nom: 'Naya modifiée', espece: 'Chien' } });
     });
 
-    expect(mockedUpdateAnimal).toHaveBeenCalledWith('1', { nom: 'Naya modifiée' });
+    expect(mockedUpdateAnimal).toHaveBeenCalledWith('1', { id: 1, nom: 'Naya modifiée', espece: 'Chien' });
   });
 });
 
@@ -142,7 +142,7 @@ describe('useAnimalMutations — remove', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
   it('remove mutation calls AnimalsService.deleteAnimal', async () => {
-    mockedDeleteAnimal.mockResolvedValue(undefined as any);
+    mockedDeleteAnimal.mockResolvedValue(undefined);
     mockedGetAnimals.mockResolvedValue([]);
 
     const { result } = renderHook(() => useAnimalMutations(), { wrapper: createQueryWrapper() });

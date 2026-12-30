@@ -1,6 +1,6 @@
 import { AdaptiveGrid, useResponsiveLayout } from '../../../shared/components/ui/layout';
 import { useMemo, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { RefreshControl, ScrollView, View } from "react-native";
 import { useAnimalsQuery } from "../../../hooks/queries/useAnimalsQuery";
 import { useNotificationsQuery } from "../../../hooks/queries/useNotificationsQuery";
 import { useObjectifsQuery } from "../../../hooks/queries/useObjectifsQuery";
@@ -26,7 +26,7 @@ import {
   type GlobalCreateTarget,
 } from "../../../shared/components/ui";
 import type { Material } from "../../../theme/materials";
-import { spacing, typography } from "../../../theme/scales";
+import { spacing } from "../../../theme/scales";
 import { useAppTheme } from "../../../theme/useAppTheme";
 import {
   getAnimalPresence,
@@ -71,7 +71,6 @@ export function TrackingScreen({
   onCompareStatisticsPlans,
   onSelectTab,
   onCreate,
-  onCreateObjective,
   onOpenObjective,
   onOpenEvent,
   onNotifications = () => undefined,
@@ -102,7 +101,7 @@ export function TrackingScreen({
   const statisticsAnchor = useMemo(() => new Date(statisticsAnchorValue), [statisticsAnchorValue]);
   const [createOpen, setCreateOpen] = useState(false);
   const animals = sortAnimalsForWorkspace(animalsQuery.data ?? []);
-  const objectives = objectivesQuery.data ?? [];
+  const objectives = useMemo(() => objectivesQuery.data ?? [], [objectivesQuery.data]);
   const presentAnimals = animals.filter(
     (animal) => getAnimalPresence(animal) === "present",
   );
@@ -494,7 +493,7 @@ function ObjectivesContent({
       ) : (
         <AdaptiveGrid columns={split ? 2 : 1}>{items.map((objective) => {
           const progress = getObjectiveProgress(objective);
-          const completed = progress >= 1;
+          const completed = objective.status === "completed";
           const overdue = isObjectiveExpired(objective);
           return (
             <ObjectiveCard
@@ -504,7 +503,7 @@ function ObjectivesContent({
               statusLabel={
                 completed
                   ? "Objectif atteint"
-                  : `${objective.sousetapes.filter((step) => ["done", "completed", "termine", "terminé", "true"].includes(String(step.state).toLowerCase())).length} / ${objective.sousetapes.length} étapes`
+                  : `${Math.round(progress * objective.sousetapes.length)} / ${objective.sousetapes.length} étapes`
               }
               progress={progress}
               endLabel={formatObjectivePeriod(

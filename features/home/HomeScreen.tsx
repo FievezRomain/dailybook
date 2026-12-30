@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { Pressable, RefreshControl, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AppState, Pressable, RefreshControl, Text, View } from 'react-native';
 import { useAnimalsQuery } from '../../hooks/queries/useAnimalsQuery';
-import { useEventMutations, useEventsQuery } from '../../hooks/queries/useEventsQuery';
+import { useEventMutations, useHomeEventsQuery } from '../../hooks/queries/useEventsQuery';
 import { useNotificationsQuery } from '../../hooks/queries/useNotificationsQuery';
 import { useObjectifsQuery } from '../../hooks/queries/useObjectifsQuery';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -10,7 +10,7 @@ import type { Material } from '../../theme/materials';
 import { spacing, typography } from '../../theme/scales';
 import { useAppTheme } from '../../theme/useAppTheme';
 import type { Notification } from '../../models/Notification';
-import { formatEventOverdueLabel, formatHomeDate, formatObjectivePeriod, getDailyTaskProgress, getEventDate, getEventOverdueDays, getFirstName, getInitials, getLinkedAnimals, getObjectiveProgress, isEventCompleted, isHomeHeaderScrolled, splitHomeEvents, toEventCardType } from './homeUtils';
+import { formatEventOverdueLabel, formatHomeDate, formatObjectivePeriod, getDailyTaskProgress, getEventDate, getEventOverdueDays, getFirstName, getInitials, getLinkedAnimals, getObjectiveProgress, homeEventWindow, isEventCompleted, isHomeHeaderScrolled, splitHomeEvents, toEventCardType } from './homeUtils';
 import type { Animal } from '../../models/Animal';
 import type { Objectif } from '../../models/Objectif';
 import { isObjectiveInProgress } from '../objectifs/objectiveUtils';
@@ -19,17 +19,48 @@ import { tabs, type MainTabId } from './mainTabs';
 
 export interface HomeScreenProps { material?: Material; onSelectTab?: (tab: MainTabId) => void; onNotifications?: () => void; onAccount?: () => void; onEvent?: (id: number) => void; onObjective?: (id: number) => void; onCreate?: (target: GlobalCreateTarget) => void }
 
+function useHomeEventWindow() {
+  const [window, setWindow] = useState(() => homeEventWindow(new Date()));
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const update = () => {
+      clearTimeout(timer);
+      const now = new Date();
+      const next = homeEventWindow(now);
+      setWindow((current) => current.dateFrom === next.dateFrom ? current : next);
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      timer = setTimeout(update, midnight.getTime() - now.getTime());
+    };
+    update();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') update();
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, []);
+  return window;
+}
+
 export function HomeScreen({ material = 'solid', onSelectTab = () => undefined, onNotifications = () => undefined, onAccount = () => undefined, onEvent = () => undefined, onObjective = () => undefined, onCreate = () => undefined }: HomeScreenProps) {
   const { colors } = useAppTheme();
   const { canSplit } = useResponsiveLayout();
   const user = useAuthStore((state) => state.user);
-  const eventsQuery = useEventsQuery(); const objectivesQuery = useObjectifsQuery(); const animalsQuery = useAnimalsQuery(); const notificationsQuery = useNotificationsQuery();
+  const { dateFrom, dateTo } = useHomeEventWindow();
+  const eventsQuery = useHomeEventsQuery(dateFrom, dateTo);
+  const objectivesQuery = useObjectifsQuery();
+  const animalsQuery = useAnimalsQuery();
+  const notificationsQuery = useNotificationsQuery();
   const [createOpen, setCreateOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const loading = eventsQuery.isLoading || objectivesQuery.isLoading || animalsQuery.isLoading;
   const hasError = eventsQuery.isError || objectivesQuery.isError || animalsQuery.isError;
   const refreshing = eventsQuery.isRefetching || objectivesQuery.isRefetching || animalsQuery.isRefetching;
-  const events = useMemo(() => splitHomeEvents(eventsQuery.data ?? []), [eventsQuery.data]);
+  const events = useMemo(
+    () => splitHomeEvents(eventsQuery.data ?? [], new Date(`${dateFrom}T00:00:00`)),
+    [dateFrom, eventsQuery.data],
+  );
   const animals = animalsQuery.data ?? []; const objectives = objectivesQuery.data ?? [];
   const notifications: Notification[] = Array.isArray(notificationsQuery.data) ? notificationsQuery.data : [];
   const unread = notifications.filter((notification) => !notification.is_read).length;
@@ -45,7 +76,6 @@ export function HomeScreen({ material = 'solid', onSelectTab = () => undefined, 
 }
 
 function HomeContent({ split, events, objectives, animals, hasError, onRetry, onEvent, onObjective, onSelectTab }: { split: boolean; events: ReturnType<typeof splitHomeEvents>; objectives: readonly Objectif[]; animals: readonly Animal[]; hasError: boolean; onRetry: () => void; onEvent: (id: number) => void; onObjective: (id: number) => void; onCreate: (target: GlobalCreateTarget) => void; onSelectTab: (tab: MainTabId) => void }) {
-  const { colors } = useAppTheme();
   const mutations = useEventMutations();
   const [completionError, setCompletionError] = useState(false);
   const daily = getDailyTaskProgress(events.today);

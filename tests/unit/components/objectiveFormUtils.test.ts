@@ -2,6 +2,7 @@ import type { Objectif } from '../../../models/Objectif';
 import { buildObjectivePayload, objectiveDetailsSchema, objectiveToDuplicateWizardForm, objectiveToWizardForm, stepsFromText } from '../../../features/objectifs/objectiveFormUtils';
 
 const objective: Objectif = {
+  status: 'in_progress',
   id: 7,
   title: 'Marcher 20 km',
   datedebut: new Date('2026-08-02T00:00:00.000Z'),

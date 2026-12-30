@@ -38,8 +38,16 @@ export function FormSheet(props: FormSheetProps) {
   return <FormSheetModal {...props} />;
 }
 
-function HostedFormSheet({ children, open: _open, register, ...configuration }: FormSheetProps & { register: (configuration: HostedConfiguration) => void }) {
-  useLayoutEffect(() => register(configuration), [configuration.title, configuration.onBack, configuration.onClose, configuration.footerLabel, configuration.onFooterPress, configuration.footerDisabled, configuration.footerLoading, configuration.footer, configuration.dirty, configuration.confirmBackWhenDirty, configuration.scrollResetKey, configuration.material, configuration.testID, register]);
+function HostedFormSheet(props: FormSheetProps & { register: (configuration: HostedConfiguration) => void }) {
+  const {
+    children, register, title, onBack, onClose, footerLabel, onFooterPress, footerDisabled, footerLoading,
+    footer, dirty, confirmBackWhenDirty, scrollResetKey, material, testID,
+  } = props;
+  useLayoutEffect(() => register({
+    title, onBack, onClose, footerLabel, onFooterPress, footerDisabled, footerLoading,
+    footer, dirty, confirmBackWhenDirty, scrollResetKey, material, testID,
+  }), [title, onBack, onClose, footerLabel, onFooterPress, footerDisabled, footerLoading,
+    footer, dirty, confirmBackWhenDirty, scrollResetKey, material, testID, register]);
   return <>{children}</>;
 }
 

@@ -3,20 +3,12 @@ import type { AgendaHighlight } from './types';
 import type { VascoColors } from '../../theme/semantic';
 import { toEventCardType } from '../home/homeUtils';
 
-const EVENT_TYPE_ALIASES: Record<string, string> = {
-  appointment: 'rdv',
-  'rendez-vous': 'rdv',
-  rendezvous: 'rdv',
-  soin: 'soins',
-  care: 'soins',
-  walk: 'balade',
-  training: 'entrainement',
-  entraînement: 'entrainement',
-  competition: 'concours',
-  expense: 'depense',
-  dépense: 'depense',
-  other: 'autre',
-};
+const EVENT_TYPE_ALIASES = new Map([
+  ['appointment', 'rdv'], ['rendez-vous', 'rdv'], ['rendezvous', 'rdv'],
+  ['soin', 'soins'], ['care', 'soins'], ['walk', 'balade'],
+  ['training', 'entrainement'], ['entraînement', 'entrainement'], ['competition', 'concours'],
+  ['expense', 'depense'], ['dépense', 'depense'], ['other', 'autre'],
+]);
 
 export const agendaEventTypeOptions = [
   { id: '__all', label: 'Tous les types' },
@@ -31,7 +23,7 @@ export const agendaEventTypeOptions = [
 
 export function canonicalEventType(value: string) {
   const normalized = value.trim().toLocaleLowerCase('fr-FR');
-  return EVENT_TYPE_ALIASES[normalized] ?? normalized;
+  return EVENT_TYPE_ALIASES.get(normalized) ?? normalized;
 }
 
 export function filterAgendaEvents(events: readonly Event[], date: string, query: string, selectedTypes: readonly string[], selectedAnimalIds: readonly number[] = []) {
@@ -58,4 +50,21 @@ export function eventsForDate(events: readonly Event[], date: string) { return e
 export function formatAgendaMonth(date: string) { const label = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(new Date(`${date}T12:00:00`)); return label.charAt(0).toUpperCase() + label.slice(1); }
 export function formatAgendaDay(date: string, full = true) { const label = new Intl.DateTimeFormat('fr-FR', full ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long' }).format(new Date(`${date}T12:00:00`)); return label.charAt(0).toLocaleUpperCase('fr-FR') + label.slice(1); }
 export function formatAgendaEmptyMessage(date: string) { return `Rien de prévu pour le ${formatAgendaDay(date).toLocaleLowerCase('fr-FR')}.`; }
-export function buildAgendaMarks(events: readonly Event[], colors: VascoColors) { const byDate: Record<string, { dots: { key: string; color: string }[] }> = {}; const tone: Record<ReturnType<typeof toEventCardType>, string> = { care: colors.eventSoins, appointment: colors.eventRdv, walk: colors.eventBalade, training: colors.eventEntrainement, competition: colors.eventConcours, expense: colors.eventDepense, other: colors.eventAutre }; for (const event of events) { const key = event.dateevent.slice(0, 10); const type = toEventCardType(event.eventtype); const dots = byDate[key]?.dots ?? []; if (!dots.some((dot) => dot.key === type)) dots.push({ key: type, color: tone[type] }); byDate[key] = { dots: dots.slice(0, 3) }; } return byDate; }
+export function buildAgendaMarks(events: readonly Event[], colors: VascoColors) {
+  const tone = new Map<ReturnType<typeof toEventCardType>, string>([
+    ['care', colors.eventSoins], ['appointment', colors.eventRdv], ['walk', colors.eventBalade],
+    ['training', colors.eventEntrainement], ['competition', colors.eventConcours],
+    ['expense', colors.eventDepense], ['other', colors.eventAutre],
+  ]);
+  const byDate = new Map<string, { dots: { key: string; color: string }[] }>();
+  for (const event of events) {
+    const key = event.dateevent.slice(0, 10);
+    const type = toEventCardType(event.eventtype);
+    const mark = byDate.get(key) ?? { dots: [] };
+    if (mark.dots.length < 3 && !mark.dots.some((dot) => dot.key === type)) {
+      mark.dots.push({ key: type, color: tone.get(type) ?? colors.eventAutre });
+    }
+    byDate.set(key, mark);
+  }
+  return Object.fromEntries(byDate);
+}

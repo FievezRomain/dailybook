@@ -136,13 +136,8 @@ export function MainNavigator() {
   const resetAnimalWizard = useAnimalWizardStore((state) => state.reset);
   const resetObjectiveWizard = useObjectiveWizardStore((state) => state.reset);
   const animals = useAnimalsQuery().data ?? [];
-  const objectives = useObjectifsQuery().data ?? [];
-  const noteItems = useNotesQuery().data ?? [];
-  const wishItems = useWishesQuery().data ?? [];
-  const contactItems = useContactsQuery().data ?? [];
   const user = useAuthStore((state) => state.user);
   const premium = isPremiumSubscription(user?.subscription);
-  const groupItems = useGroupsQuery().data ?? [];
   const [route, setRoute] = useState<
     | { name: "root" }
     | { name: "day"; date: string }
@@ -192,6 +187,11 @@ export function MainNavigator() {
     | { name: "eventDuplicateAnimals"; sourceEventId: number }
     | { name: "eventDuplicateOptions"; sourceEventId: number }
   >({ name: "root" });
+  const objectives = useObjectifsQuery(route.name === "objectiveForm" && Boolean(route.objectiveId)).data ?? [];
+  const noteItems = useNotesQuery(route.name === "noteForm" && Boolean(route.noteId)).data ?? [];
+  const wishItems = useWishesQuery(route.name === "wishForm" && Boolean(route.wishId)).data ?? [];
+  const contactItems = useContactsQuery(route.name === "contactForm" && Boolean(route.contactId)).data ?? [];
+  const groupItems = useGroupsQuery(route.name === "groupForm" && Boolean(route.groupId)).data ?? [];
   const [createOrigin, setCreateOrigin] = useState<CreateOrigin>("root");
   const selectTab = (next: MainTabId) => {
     setNotificationsOpen(false);

@@ -2,6 +2,8 @@ import * as Sentry from '@sentry/react-native';
 
 type LogContext = Record<string, unknown>;
 
+/* eslint-disable no-console -- Les sorties console de ce service sont réservées au développement. */
+
 class LoggerService {
   error(message: string, error: unknown, context?: LogContext): void {
     if (__DEV__) {

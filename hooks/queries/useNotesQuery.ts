@@ -6,10 +6,11 @@ import { Note } from '../../models/Note';
 
 export const NOTES_KEY = ['notes'] as const;
 
-export function useNotesQuery() {
+export function useNotesQuery(enabled = true) {
   return useQuery({
     queryKey: NOTES_KEY,
     queryFn: NoteService.getNotes,
+    enabled,
   });
 }
 

@@ -1,6 +1,6 @@
 import { useResponsiveLayout } from '../../../shared/components/ui/layout';
 import { useEffect, useMemo, useState } from "react";
-import { Image, RefreshControl, Text, View } from "react-native";
+import { Image, RefreshControl, View } from "react-native";
 
 import { useNotificationsQuery } from "@hooks/queries/useNotificationsQuery";
 import { useWishesQuery } from "@hooks/queries/useWishesQuery";
@@ -23,8 +23,7 @@ import {
   type GlobalCreateTarget,
 } from "@shared/components/ui";
 import type { Material } from "@theme/materials";
-import { spacing, typography } from "@theme/scales";
-import { useAppTheme } from "@theme/useAppTheme";
+import { spacing } from "@theme/scales";
 
 import { getInitials } from "../../home/homeUtils";
 import { tabs, type MainTabId } from "../../home/mainTabs";
@@ -61,13 +60,11 @@ export function WishesListScreen({
   activeMainTab = "home",
   onSelectTab,
   onOpenWish,
-  onCreateWish,
   onCreate,
   onNotifications,
   onAccount,
   onBack,
 }: WishesListScreenProps) {
-  const { colors } = useAppTheme();
   const { canSplit, largeText, widthClass } = useResponsiveLayout();
   const columns = largeText ? 1 : canSplit && widthClass !== 'medium' ? 3 : 2;
   const user = useAuthStore((state) => state.user);
@@ -78,7 +75,7 @@ export function WishesListScreen({
   const setActiveTab = (value: WishListTab) => setFilters((current) => ({ ...current, activeTab: value }));
   const setSearch = (value: string) => setFilters((current) => ({ ...current, search: value }));
   const [createOpen, setCreateOpen] = useState(false);
-  const wishes = wishesQuery.data ?? [];
+  const wishes = useMemo(() => wishesQuery.data ?? [], [wishesQuery.data]);
   const visibleWishes = useMemo(
     () => {
       const normalizedSearch = search.trim().toLocaleLowerCase('fr-FR');

@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { getCachedImageSource } from '../../../utils/mediaCache';
 import { Text, View } from 'react-native';
-import { radii, typography } from '../../../../theme/scales';
+import { typography } from '../../../../theme/scales';
 import { useAppTheme } from '../../../../theme/useAppTheme';
 import { Card } from './Card';
 import { DomainBody, DomainCaption, DomainTitle } from './DomainCardParts';

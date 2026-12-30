@@ -10,16 +10,11 @@ type EventColors = {
 };
 
 export function getEventTypeDot(eventType: string, colors: EventColors): { color: string } {
-  const map: Record<string, string> = {
-    balade: colors.accent,
-    entrainement: colors.tertiary,
-    concours: colors.primary,
-    rdv: colors.text,
-    soins: colors.neutral,
-    autre: colors.error,
-    depense: colors.quaternary,
-  };
-  return { color: map[eventType] ?? colors.onSurface };
+  const colorsByType = new Map([
+    ['balade', colors.accent], ['entrainement', colors.tertiary], ['concours', colors.primary],
+    ['rdv', colors.text], ['soins', colors.neutral], ['autre', colors.error], ['depense', colors.quaternary],
+  ]);
+  return { color: colorsByType.get(eventType) ?? colors.onSurface };
 }
 
 export function convertDateToText(date: string): string {
@@ -40,36 +35,23 @@ export function buildMarkedDates(
   colors: EventColors,
   isInit: boolean,
 ): Record<string, unknown> {
-  const newMarked: Record<string, any> = {};
-  events.forEach((item) => {
-    const dateString = item.dateevent;
-    const dot = getEventTypeDot(item.eventtype, colors);
-    if (newMarked[dateString]) {
-      if (!newMarked[dateString].dots.some((d: any) => d.color === dot.color)) {
-        newMarked[dateString].dots.push(dot);
-      }
-    } else {
-      newMarked[dateString] = {
-        selected: false,
-        disableTouchEvent: false,
-        selectedColor: colors.accent,
-        selectedTextColor: 'white',
-        dots: [dot],
-      };
-    }
+  const newMark = (selected: boolean, dots: { color: string }[]) => ({
+    selected, disableTouchEvent: false, selectedColor: colors.accent, selectedTextColor: 'white', dots,
   });
-  if (isInit) {
-    if (!newMarked[selectedDate]) {
-      newMarked[selectedDate] = {
-        selected: true,
-        disableTouchEvent: false,
-        selectedColor: colors.accent,
-        selectedTextColor: 'white',
-        dots: [],
-      };
+  const marks = new Map<string, ReturnType<typeof newMark>>();
+  for (const item of events) {
+    const dot = getEventTypeDot(item.eventtype, colors);
+    const mark = marks.get(item.dateevent);
+    if (mark) {
+      if (!mark.dots.some((existing) => existing.color === dot.color)) mark.dots.push(dot);
     } else {
-      newMarked[selectedDate].selected = true;
+      marks.set(item.dateevent, newMark(false, [dot]));
     }
   }
-  return newMarked;
+  if (isInit) {
+    const mark = marks.get(selectedDate);
+    if (mark) mark.selected = true;
+    else marks.set(selectedDate, newMark(true, []));
+  }
+  return Object.fromEntries(marks);
 }

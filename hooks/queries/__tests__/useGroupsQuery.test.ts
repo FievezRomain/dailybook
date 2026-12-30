@@ -30,7 +30,7 @@ describe('useGroupsQuery', () => {
 
   it('returns fetched groups on success', async () => {
     const groups = [createMockGroup(), createMockGroup()];
-    mockedGetGroups.mockResolvedValue(groups as any);
+    mockedGetGroups.mockResolvedValue(groups);
 
     const { result } = renderHook(() => useGroupsQuery(), { wrapper: createQueryWrapper() });
 
@@ -43,7 +43,7 @@ describe('useGroupsQuery', () => {
       createMockGroup({ id: 1, active: true }),
       createMockGroup({ id: 2, active: false }),
       createMockGroup({ id: 3 }),
-    ] as any);
+    ]);
 
     const { result } = renderHook(() => useGroupsQuery(), { wrapper: createQueryWrapper() });
 
@@ -64,17 +64,17 @@ describe('useGroupMutations — create', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
   it('create mutation calls GroupService.createGroup', async () => {
-    const group = createMockGroup() as any;
+    const group = createMockGroup();
     mockedCreateGroup.mockResolvedValue(group);
     mockedGetGroups.mockResolvedValue([]);
 
     const { result } = renderHook(() => useGroupMutations(), { wrapper: createQueryWrapper() });
 
     await act(async () => {
-      await result.current.create.mutateAsync({ nom: 'Écurie du Soleil', members: [] } as any);
+      await result.current.create.mutateAsync({ name: 'Écurie du Soleil' });
     });
 
-    expect(mockedCreateGroup).toHaveBeenCalledWith({ nom: 'Écurie du Soleil', members: [] });
+    expect(mockedCreateGroup).toHaveBeenCalledWith({ name: 'Écurie du Soleil' });
   });
 });
 
@@ -82,7 +82,7 @@ describe('useGroupMutations — remove', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
   it('remove mutation calls GroupService.deleteGroup', async () => {
-    mockedDeleteGroup.mockResolvedValue(undefined as any);
+    mockedDeleteGroup.mockResolvedValue(undefined);
     mockedGetGroups.mockResolvedValue([]);
 
     const { result } = renderHook(() => useGroupMutations(), { wrapper: createQueryWrapper() });

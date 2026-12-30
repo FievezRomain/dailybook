@@ -6,10 +6,11 @@ import { Wish } from '../../models/Wish';
 
 export const WISHES_KEY = ['wishes'] as const;
 
-export function useWishesQuery() {
+export function useWishesQuery(enabled = true) {
   return useQuery({
     queryKey: WISHES_KEY,
     queryFn: WishService.getWishes,
+    enabled,
   });
 }
 

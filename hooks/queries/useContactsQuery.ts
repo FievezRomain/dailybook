@@ -6,10 +6,11 @@ import { Contact } from '../../models/Contact';
 
 export const CONTACTS_KEY = ['contacts'] as const;
 
-export function useContactsQuery() {
+export function useContactsQuery(enabled = true) {
   return useQuery({
     queryKey: CONTACTS_KEY,
     queryFn: ContactService.getContacts,
+    enabled,
   });
 }
 

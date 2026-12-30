@@ -3,6 +3,7 @@ import { STORAGE_TEXT_LIMITS } from '../../business/validators/storageLimits';
 import type { Objectif } from '../../models/Objectif';
 import type { ObjectiveWizardFormData, ObjectiveWizardStep } from '../../stores/useObjectiveWizardStore';
 import type { CreateObjectifPayload, UpdateObjectifPayload } from './types';
+import { objectiveDateKey } from './objectiveUtils';
 
 const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -15,13 +16,11 @@ export const objectiveDetailsSchema = z.object({
   message: 'La date de fin doit suivre la date de début.',
 });
 
-const toIsoDate = (value: Date) => new Date(value).toISOString().slice(0, 10);
-
 export function objectiveToWizardForm(objective: Objectif): ObjectiveWizardFormData {
   return {
     title: objective.title,
-    datedebut: toIsoDate(objective.datedebut),
-    datefin: toIsoDate(objective.datefin),
+    datedebut: objectiveDateKey(objective.datedebut) ?? '',
+    datefin: objectiveDateKey(objective.datefin) ?? '',
     animaux: [...objective.animaux],
     sousetapes: objective.sousetapes.map((step) => ({
       id: step.id,

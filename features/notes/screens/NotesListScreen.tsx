@@ -26,7 +26,7 @@ interface NotesListScreenProps {
   onBack: () => void;
 }
 
-export function NotesListScreen({ material = 'solid', onSelectTab, onOpenNote, onCreateNote, onCreate, onNotifications, onAccount, onBack }: NotesListScreenProps) {
+export function NotesListScreen({ material = 'solid', onSelectTab, onOpenNote, onCreate, onNotifications, onAccount, onBack }: NotesListScreenProps) {
   const { colors } = useAppTheme();
   const { canSplit } = useResponsiveLayout();
   const user = useAuthStore((state) => state.user);
@@ -36,7 +36,7 @@ export function NotesListScreen({ material = 'solid', onSelectTab, onOpenNote, o
   const query = filters.query;
   const setQuery = (value: string) => setFilters((current) => ({ ...current, query: value }));
   const [createOpen, setCreateOpen] = useState(false);
-  const notes = notesQuery.data ?? [];
+  const notes = useMemo(() => notesQuery.data ?? [], [notesQuery.data]);
   const visibleNotes = useMemo(() => filterNotes(notes, query), [notes, query]);
   const state = resolveAsyncState({ loading: notesQuery.isLoading, error: notesQuery.isError, hasData: notes.length > 0 });
   const unread = (notificationsQuery.data ?? []).filter((notification) => !notification.is_read).length;

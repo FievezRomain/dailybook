@@ -8,7 +8,7 @@ import type { HistoryEntry } from '../../../models/Statistics';
 import { spacing, typography } from '../../../theme/scales';
 import { useAppTheme } from '../../../theme/useAppTheme';
 import { toEventCardType } from '../../home/homeUtils';
-import { buildStatisticsQuery, formatStatisticDate, formatStatisticHistoryDate, formatStatisticNumber, getActivityHeatmapData, getEventChartData, getEventHistory, getExpenseCategoryData, getExpenseGroupTotal, getHistoryTrend, getLatestNumericHistory, getPhysicalChartData, groupExpenseEvents, groupStatisticEventsByDate, statisticsPeriodOptions } from '../statisticsUtils';
+import { buildStatisticsQuery, formatStatisticHistoryDate, formatStatisticNumber, getActivityHeatmapData, getEventChartData, getEventHistory, getExpenseCategoryData, getExpenseGroupTotal, getHistoryTrend, getLatestNumericHistory, getPhysicalChartData, groupExpenseEvents, groupStatisticEventsByDate, statisticsPeriodOptions } from '../statisticsUtils';
 import type { StatisticDetailType, StatisticsPeriod } from '../types';
 
 interface StatisticDetailScreenProps {

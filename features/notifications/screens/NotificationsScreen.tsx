@@ -3,12 +3,10 @@ import { Pressable, RefreshControl, Text, View } from 'react-native';
 
 import { useGroupMutations } from '../../../hooks/queries/useGroupsQuery';
 import { useNotificationMutations, useNotificationsQuery } from '../../../hooks/queries/useNotificationsQuery';
-import { useAuthStore } from '../../../stores/useAuthStore';
 import { Banner, BottomBar, Button, EmptyState, ErrorState, NotificationCard, RootScreen, Skeleton, Snackbar, TopBar, resolveAsyncState } from '../../../shared/components/ui';
 import type { Material } from '../../../theme/materials';
 import { radii, spacing, typography } from '../../../theme/scales';
 import { useAppTheme } from '../../../theme/useAppTheme';
-import { getInitials } from '../../home/homeUtils';
 import { tabs, type MainTabId } from '../../home/mainTabs';
 import { formatNotificationTime, isAnimalInvitation, isMemberInvitation, toNotificationType } from '../notificationUtils';
 import { NotificationSwipeRow } from '../components/NotificationSwipeRow';
@@ -23,9 +21,8 @@ interface NotificationsScreenProps {
   onOpenNotification?: (notification: Notification) => void;
 }
 
-export function NotificationsScreen({ material = 'solid', activeTab, onSelectTab, onAccount, onBack, onOpenNotification }: NotificationsScreenProps) {
+export function NotificationsScreen({ material = 'solid', activeTab, onSelectTab, onBack, onOpenNotification }: NotificationsScreenProps) {
   const { colors } = useAppTheme();
-  const user = useAuthStore((state) => state.user);
   const query = useNotificationsQuery();
   const mutations = useNotificationMutations();
   const groupMutations = useGroupMutations();

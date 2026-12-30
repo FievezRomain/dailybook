@@ -114,7 +114,6 @@ export function AnimalsWorkspaceScreen({
   onAccount = () => undefined,
   onCreate,
   onAnimalAction,
-  onAddHealth,
   onOpenEvent,
   canAccessVisualTracking = false,
   onVisualTrackingLocked = () => undefined,
@@ -631,11 +630,6 @@ export function AnimalsWorkspaceScreen({
   );
 }
 
-const sectionLabel = {
-  flexShrink: 0,
-  fontFamily: typography.fonts.semiBold,
-  fontSize: typography.sizes.xs,
-} as const;
 
 function AnimalInfos({
   animal,

@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { Banner, EmptyState, ErrorState, MetricCard, PeriodRangeNavigator, PeriodSelector, Skeleton } from '../../../shared/components/ui';
+import { Banner, EmptyState, ErrorState, PeriodRangeNavigator, PeriodSelector, Skeleton } from '../../../shared/components/ui';
 import type { Material } from '../../../theme/materials';
 import { spacing } from '../../../theme/scales';
 import { useAppTheme } from '../../../theme/useAppTheme';
 import { useStatisticsDashboard } from '../hooks/useStatisticsDashboard';
-import { formatStatisticDate, formatStatisticNumber, getEventCount, getEventTotal, getHistoryTrend, getLatestNumericHistory, statisticsPeriodOptions } from '../statisticsUtils';
+import { formatStatisticDate, formatStatisticNumber, getEventCount, getEventTotal, getLatestNumericHistory, statisticsPeriodOptions } from '../statisticsUtils';
 import type { StatisticDetailType, StatisticsPeriod } from '../types';
 import { StatisticTile } from './StatisticTile';
 

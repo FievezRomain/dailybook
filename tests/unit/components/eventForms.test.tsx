@@ -16,7 +16,7 @@ jest.mock('../../../theme/useAppTheme', () => ({ useAppTheme: () => ({ colors: {
 beforeEach(() => jest.resetAllMocks());
 
 it('envoie le classement, la note, le compte rendu et le montant normalisés pour un concours', async () => {
-  const event = createMockEvent({ eventtype: 'concours', state: 'Terminé', placement: '3e', note: 2, depense: 15, commentaire: 'Avant' }) as unknown as Event;
+  const event = createMockEvent({ eventtype: 'concours', state: ' Terminé ', is_completed: true, placement: '3e', note: 2, depense: 15, commentaire: 'Avant' });
   const onSave = jest.fn().mockResolvedValue(undefined);
   render(<EventQuickEditSheet event={event} onClose={jest.fn()} onSave={onSave} />);
 
