@@ -4,16 +4,43 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { EventDocumentPicker, pickEventImageDocuments, pickEventPdfDocuments } from '../../../features/events/components/EventDocumentPicker';
 import { EventQuickEditSheet } from '../../../features/events/components/EventQuickEditSheet';
+import { EventCreateDetailsScreen } from '../../../features/events/screens/EventCreateDetailsScreen';
+import { eventToDuplicateWizardForm } from '../../../features/events/eventCreationUtils';
 import type { Event } from '../../../models/Event';
+import { useEventWizardStore } from '../../../stores/useEventWizardStore';
 import { createMockEvent } from '../../factories/event.factory';
 
 jest.mock('react-native', () => ({ View: 'div', Text: 'span' }));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 jest.mock('expo-image-picker', () => ({ requestMediaLibraryPermissionsAsync: jest.fn(), launchImageLibraryAsync: jest.fn() }));
-jest.mock('../../../shared/components/ui', () => jest.requireActual('../../utils/formControls'));
+jest.mock('../../../shared/components/ui', () => ({
+  ...jest.requireActual('../../utils/formControls'),
+  LinearProgress: () => null,
+  Switch: () => null,
+  TimePicker: () => null,
+}));
+jest.mock('../../../features/events/components/EventDocumentsField', () => ({ EventDocumentsField: () => null }));
 jest.mock('../../../theme/useAppTheme', () => ({ useAppTheme: () => ({ colors: {} }) }));
 
 beforeEach(() => jest.resetAllMocks());
+
+it('ouvre la sélection des animaux depuis la copie d’un ancien rendez-vous', () => {
+  const appointment = createMockEvent({
+    nom: 'Vaccin', eventtype: 'rdv', dateevent: '2027-01-03', animaux: [2], frequencevalue: 'tlj',
+  });
+  const wizard = useEventWizardStore.getState();
+  wizard.reset();
+  wizard.setFormData(eventToDuplicateWizardForm(appointment));
+  const onContinue = jest.fn();
+  const { unmount } = render(<EventCreateDetailsScreen onBack={jest.fn()} onContinue={onContinue} />);
+
+  expect(screen.getByDisplayValue('Copie de Vaccin')).toBeDefined();
+  expect(screen.queryByRole('button', { name: 'Répétition' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Choisir les animaux' }));
+  expect(onContinue).toHaveBeenCalledTimes(1);
+  unmount();
+  wizard.reset();
+});
 
 it('envoie le classement, la note, le compte rendu et le montant normalisés pour un concours', async () => {
   const event = createMockEvent({ eventtype: 'concours', state: ' Terminé ', is_completed: true, placement: '3e', note: 2, depense: 15, commentaire: 'Avant' });
