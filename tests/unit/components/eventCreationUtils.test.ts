@@ -1,4 +1,4 @@
-import { buildEventCreationPayload, buildEventUpdatePayload, eventToDuplicateWizardForm, eventToWizardForm, formatEventCreationSummary, formatEventShareMessage, getEventTypeRecurrenceDefaults, getInitialEventDate, getReminderLabel, isPastEventDate, isRecurringEvent, normalizeSharedGroupIds } from '../../../features/events/eventCreationUtils';
+import { buildEventCreationPayload, buildEventUpdatePayload, eventToDuplicateWizardForm, eventToWizardForm, formatEventCreationSummary, formatEventShareMessage, getEventFrequency, getEventTextLimitError, getEventTypeRecurrenceDefaults, getInitialEventDate, getReminderLabel, isPastEventDate, isRecurringEvent, normalizeSharedGroupIds } from '../../../features/events/eventCreationUtils';
 import type { Event } from '../../../models/Event';
 
 describe('event creation payload', () => {
@@ -113,6 +113,31 @@ describe('event creation payload', () => {
     expect(copy).toMatchObject({ eventType: 'autre', nom: 'Copie de Vermifuge', state: 'pending', animaux: [2] });
     expect(copy.idparent).toBeUndefined();
     expect(copy.shared_groups).toBeUndefined();
+  });
+
+  it('duplique un ancien rendez-vous sans réimporter sa fréquence et garde un titre long valide', () => {
+    const nom = 'Rendez-vous vétérinaire'.padEnd(100, 'x');
+    const event: Event = {
+      id: 8, eventtype: 'rdv', nom, dateevent: '2027-01-03', animaux: [2],
+      frequencetype: 'recurring', frequencevalue: 'tlj',
+    };
+    const copy = eventToDuplicateWizardForm(event);
+
+    expect(getEventFrequency(event.eventtype, event.frequencevalue)).toBe('none');
+    expect(copy).toMatchObject({ eventType: 'rdv', nom, state: 'pending', animaux: [2] });
+    expect(copy).not.toHaveProperty('frequencevalue');
+    expect(getEventTextLimitError(copy)).toBeUndefined();
+    expect(buildEventCreationPayload(copy)).not.toHaveProperty('frequencetype');
+    expect(buildEventCreationPayload(copy)).not.toHaveProperty('frequencevalue');
+  });
+
+  it('préserve une fréquence de soins effective et neutralise le choix historique None', () => {
+    const soin: Event = {
+      id: 9, eventtype: 'soins', nom: 'Traitement', dateevent: '2027-01-03', datefinsoins: '2027-01-10',
+      animaux: [2], frequencevalue: 'weekly',
+    };
+    expect(buildEventCreationPayload(eventToDuplicateWizardForm(soin))).toMatchObject({ frequencevalue: 'weekly' });
+    expect(buildEventCreationPayload({ eventType: 'soins', frequencevalue: 'None' })).not.toHaveProperty('frequencevalue');
   });
 
   it('formats a concise message for the native share sheet', () => {

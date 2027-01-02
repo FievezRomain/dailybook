@@ -49,6 +49,11 @@ export function supportsEventRecurrence(eventType?: string) {
   return eventType === 'soins' || eventType === 'balade';
 }
 
+export function getEventFrequency(eventType?: string, value?: string) {
+  const frequency = value?.trim().toLowerCase();
+  return supportsEventRecurrence(eventType) && frequency ? frequency : 'none';
+}
+
 export function getEventTypeRecurrenceDefaults(eventType: string) {
   return supportsEventRecurrence(eventType)
     ? { frequencetype: 'recurring', frequencevalue: 'daily' }
@@ -120,10 +125,11 @@ export function buildEventCreationPayload(form: EventWizardFormData): CreateEven
   if (form.depense !== undefined && form.depense !== '') { const amount = Number(String(form.depense).replace(',', '.')); if (Number.isFinite(amount)) payload.depense = amount; }
   if (form.note !== undefined && form.note !== '') { const note = Number(String(form.note).replace(',', '.')); if (Number.isFinite(note)) payload.note = note; }
   if (form.notif) { payload.notif = 'JourJ'; payload.optionnotif = getReminderLabel(form.optionnotif); }
-  if ((eventtype === 'soins' || eventtype === 'balade') && form.frequencevalue && form.frequencevalue !== 'none') {
+  const frequency = getEventFrequency(eventtype, form.frequencevalue);
+  if (frequency !== 'none') {
     const supportedFrequencies = ['daily', 'weekly', 'biweekly', 'monthly', 'tlj', 'tls', 'tl2s', 'tlm'];
-    payload.frequencetype = supportedFrequencies.includes(form.frequencevalue) ? 'recurring' : form.frequencetype;
-    payload.frequencevalue = form.frequencevalue;
+    payload.frequencetype = supportedFrequencies.includes(frequency) ? 'recurring' : form.frequencetype;
+    payload.frequencevalue = frequency;
   }
   const sharedGroupIds = normalizeSharedGroupIds(form.shared_groups);
   if (sharedGroupIds.length) payload.shared_groups = sharedGroupIds;
@@ -141,9 +147,13 @@ export function buildEventUpdatePayload(form: EventWizardFormData, eventId: numb
 
 export function eventToWizardForm(event: Event): EventWizardFormData {
   const source = event as Event & Record<string, unknown>;
-  const fields = ['nom', 'dateevent', 'animaux', 'lieu', 'heuredebutevent', 'commentaire', 'notif', 'optionnotif', 'shared_groups', 'documents', 'traitement', 'datefinsoins', 'specialiste', 'discipline', 'note', 'epreuve', 'dossart', 'placement', 'depense', 'categoriedepense', 'heuredebutbalade', 'datefinbalade', 'heurefinbalade', 'state', 'todisplay', 'idparent', 'frequencetype', 'frequencevalue', 'rappelnotification'] as const;
+  const fields = ['nom', 'dateevent', 'animaux', 'lieu', 'heuredebutevent', 'commentaire', 'notif', 'optionnotif', 'shared_groups', 'documents', 'traitement', 'datefinsoins', 'specialiste', 'discipline', 'note', 'epreuve', 'dossart', 'placement', 'depense', 'categoriedepense', 'heuredebutbalade', 'datefinbalade', 'heurefinbalade', 'state', 'todisplay', 'idparent', 'rappelnotification'] as const;
   const form: EventWizardFormData = { eventType: event.eventtype };
   fields.forEach((key) => { if (source[key] !== undefined && source[key] !== null) Object.assign(form, { [key]: source[key] }); });
+  if (supportsEventRecurrence(event.eventtype)) {
+    if (event.frequencetype) form.frequencetype = event.frequencetype;
+    if (event.frequencevalue) form.frequencevalue = event.frequencevalue;
+  }
   form.shared_groups = normalizeSharedGroupIds(event.shared_groups);
   form.documents = (event.documents ?? []).map((document) => ({ name: document.name }));
   return form;
@@ -151,7 +161,18 @@ export function eventToWizardForm(event: Event): EventWizardFormData {
 
 export function eventToDuplicateWizardForm(event: Event): EventWizardFormData {
   const { state: _state, idparent: _idparent, shared_groups: _sharedGroups, ...copy } = eventToWizardForm(event);
-  return { ...copy, nom: event.nom ? `Copie de ${event.nom}` : undefined, state: 'pending' };
+  const originalName = event.nom?.trim();
+  if (!originalName) return { ...copy, nom: undefined, state: 'pending' };
+
+  const prefixedName = `Copie de ${originalName}`;
+  const maximum = STORAGE_TEXT_LIMITS.eventName;
+  const duplicateName = prefixedName.length <= maximum ? prefixedName : originalName;
+  let nom = '';
+  for (const character of duplicateName) {
+    if (nom.length + character.length > maximum) break;
+    nom += character;
+  }
+  return { ...copy, nom, state: 'pending' };
 }
 
 export function formatEventShareMessage(event: Event, animalNames: readonly string[]) {

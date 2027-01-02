@@ -5,7 +5,7 @@ import { useEventWizardStore } from '../../../stores/useEventWizardStore';
 import { spacing, typography } from '../../../theme/scales';
 import { useAppTheme } from '../../../theme/useAppTheme';
 import { canContinueEventDetails, getEventDetailsConfig, type EventDetailFieldConfig } from '../eventDetailsConfig';
-import { EVENT_TEXT_LIMITS, getRecurrenceLabel, isPastEventDate, recurrenceOptions } from '../eventCreationUtils';
+import { EVENT_TEXT_LIMITS, getEventFrequency, getRecurrenceLabel, isPastEventDate, recurrenceOptions, supportsEventRecurrence } from '../eventCreationUtils';
 import { EXPENSE_CATEGORY_LIST } from '../constants';
 import { EventDocumentsField } from '../components/EventDocumentsField';
 
@@ -35,8 +35,8 @@ export function EventCreateDetailsScreen({ onBack, onContinue, onClose = onBack,
   const [expenseCategoryOpen, setExpenseCategoryOpen] = useState(false);
   const config = getEventDetailsConfig(formData.eventType);
   const editScope = formData.updateScope as 'occurrence' | 'following' | 'series' | undefined;
-  const recurrentType = formData.eventType === 'soins' || formData.eventType === 'balade';
-  const recurrence = formData.frequencevalue ?? 'none';
+  const recurrentType = supportsEventRecurrence(formData.eventType);
+  const recurrence = getEventFrequency(formData.eventType, formData.frequencevalue);
   const recurrenceEnd = formData.eventType === 'soins' ? formData.datefinsoins : formData.datefinbalade;
   useEffect(() => {
     if (!formData.state && formData.dateevent) setField('state', isPastEventDate(formData.dateevent) ? 'completed' : 'pending');
