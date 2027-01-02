@@ -27,7 +27,7 @@ export const useGroupForm = (
 
   useEffect(() => {
     setValue("members", members);
-  }, [members]);
+  }, [members, setValue]);
 
   const addMember = () => {
     setMembers((prev) => [...prev, ""]);

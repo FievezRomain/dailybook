@@ -21,6 +21,7 @@ import { darkTokens, lightTokens } from './theme/tokens';
 import { NotificationRuntime } from './services/notifications/NotificationRuntime';
 import { env } from './config/env';
 import { queryClient } from './services/query/queryClient';
+import { ResponsiveLayoutProvider } from './shared/components/ui/layout/useResponsiveLayout';
 
 const sentryEnabled = !env.IS_DEV && Boolean(env.SENTRY_DSN);
 
@@ -83,9 +84,11 @@ function App() {
       <NotificationRuntime canRequestPushPermission={trackingPermissionChecked} />
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SafeAreaProvider>
-          <BottomSheetModalProvider>
-            <VascoApplication />
-          </BottomSheetModalProvider>
+          <ResponsiveLayoutProvider>
+            <BottomSheetModalProvider>
+              <VascoApplication />
+            </BottomSheetModalProvider>
+          </ResponsiveLayoutProvider>
         </SafeAreaProvider>
       </GestureHandlerRootView>
     </QueryClientProvider>

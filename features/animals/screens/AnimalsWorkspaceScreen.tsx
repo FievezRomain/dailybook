@@ -1,3 +1,4 @@
+import { AdaptiveColumns, AdaptiveContent } from '../../../shared/components/ui/layout';
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Pressable,
@@ -113,7 +114,6 @@ export function AnimalsWorkspaceScreen({
   onAccount = () => undefined,
   onCreate,
   onAnimalAction,
-  onAddHealth,
   onOpenEvent,
   canAccessVisualTracking = false,
   onVisualTrackingLocked = () => undefined,
@@ -276,9 +276,10 @@ export function AnimalsWorkspaceScreen({
     setCreateOpen(false);
     onCreate(target);
   };
+  const bodyLayout = workspaceTab === "body";
   return (
     <>
-      <RootScreen
+      <RootScreen wide={bodyLayout}
         header={header}
         bottomBar={bottomBar}
         padded={false}
@@ -388,7 +389,7 @@ export function AnimalsWorkspaceScreen({
               fullWidthIndicator
               style={{ paddingHorizontal: spacing.md }}
             />
-            <View style={{ width: "100%", maxWidth: 452, alignSelf: "center", padding: spacing.md }}>
+            <AdaptiveContent wide={bodyLayout} style={{ padding: spacing.md }}>
               {workspaceTab === "infos" ? (
                 <AnimalInfos
                   animal={selected}
@@ -463,7 +464,7 @@ export function AnimalsWorkspaceScreen({
                   }
                 />
               )}
-            </View>
+            </AdaptiveContent>
           </>
         )}
         <GlobalCreateMenu
@@ -627,11 +628,6 @@ export function AnimalsWorkspaceScreen({
   );
 }
 
-const sectionLabel = {
-  flexShrink: 0,
-  fontFamily: typography.fonts.semiBold,
-  fontSize: typography.sizes.xs,
-} as const;
 
 function AnimalInfos({
   animal,
@@ -985,7 +981,7 @@ function AnimalBody({
   const weight = getMeasurementSummary(weightHistory.data ?? [], "kg");
   const height = getMeasurementSummary(heightHistory.data ?? [], "cm");
   return (
-    <View style={{ gap: spacing.lg }}>
+    <AdaptiveColumns testID="animal-body-columns" first={<>
       <SectionHeading onActions={onActions}>Dernières mesures</SectionHeading>
       <View style={{ flexDirection: "row", gap: spacing.md }}>
         <View style={{ flex: 1 }}>
@@ -1017,6 +1013,7 @@ function AnimalBody({
       ) : null}
       <SectionHeading>Alimentation</SectionHeading>
       <BodyText>{food || "Non renseignée"}</BodyText>
+    </>} second={<>
       <SectionHeading>Suivi visuel</SectionHeading>
       {!canAccessVisualTracking ? (
         <PremiumGate
@@ -1030,21 +1027,26 @@ function AnimalBody({
       ) : (
         <VisualTrackingCarousel animal={animal} pictures={pictures} loading={picturesLoading} error={picturesError} onRetry={onRetryPictures} onAdd={onAddPicture} onOpen={onOpenPicture} />
       )}
-    </View>
+    </>} />
   );
 }
 
 function VisualTrackingCarousel({ animal, pictures, loading, error, onRetry, onAdd, onOpen }: { animal: Animal; pictures: AnimalPicture[]; loading: boolean; error: boolean; onRetry: () => void; onAdd?: () => void; onOpen: (picture: AnimalPicture) => void }) {
   const { colors } = useAppTheme();
+  const carouselRef = useRef<ScrollView>(null);
   const [carouselWidth, setCarouselWidth] = useState(0);
   const [activeIndex, setActiveIndex] = useState(0);
   const ordered = [...pictures].sort((a, b) => (b.recordedAt ?? "").localeCompare(a.recordedAt ?? ""));
+
+  useEffect(() => {
+    if (carouselWidth > 0) carouselRef.current?.scrollTo({ x: Math.min(activeIndex, Math.max(ordered.length - 1, 0)) * carouselWidth, animated: false });
+  }, [activeIndex, carouselWidth, ordered.length]);
 
   useEffect(() => setActiveIndex((index) => Math.min(index, Math.max(ordered.length - 1, 0))), [ordered.length]);
 
   return <View style={{ gap: spacing.md }}>
     {error && pictures.length ? <Banner tone="error" title="Mise à jour impossible" message="Les photos déjà chargées restent disponibles." blocking onDismiss={undefined} /> : null}
-    {loading ? <Skeleton type="card" density="comfortable" /> : error && !pictures.length ? <ErrorState message="Impossible de charger le suivi visuel." onRetry={onRetry} /> : ordered.length ? <View onLayout={(event) => setCarouselWidth(event.nativeEvent.layout.width)} style={{ width: "100%", gap: spacing.sm }}>{carouselWidth ? <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} decelerationRate="fast" onMomentumScrollEnd={(event) => setActiveIndex(Math.round(event.nativeEvent.contentOffset.x / carouselWidth))} accessibilityLabel="Photos d’évolution physique, de la plus récente à la plus ancienne">{ordered.map((picture) => <Pressable key={picture.id} accessibilityRole="button" accessibilityLabel={`Ouvrir la photo de ${formatPictureMonth(picture.recordedAt)}`} onPress={() => onOpen(picture)} style={{ width: carouselWidth, gap: spacing.sm }}><Image source={getCachedImageSource(picture.uri)} cachePolicy="memory-disk" contentFit="cover" style={{ width: "100%", aspectRatio: 4 / 3, borderRadius: radii.lg, backgroundColor: colors.surfaceVariant }} accessibilityLabel={`Évolution de ${animal.nom}, ${formatPictureMonth(picture.recordedAt)}`} /><Text style={{ color: colors.textPrimary, fontFamily: typography.fonts.semiBold, fontSize: typography.sizes.md, textAlign: "center", textTransform: "capitalize" }}>{formatPictureMonth(picture.recordedAt)}</Text></Pressable>)}</ScrollView> : null}<View accessibilityRole="text" accessibilityLabel={`Photo ${activeIndex + 1} sur ${ordered.length}`} style={{ flexDirection: "row", justifyContent: "center", gap: spacing.xs }}>{ordered.map((picture, index) => <View key={picture.id} style={{ width: 8, height: 8, borderRadius: radii.full, backgroundColor: index === activeIndex ? colors.primary : colors.border }} />)}</View></View> : <EmptyState title={`Aucune photo pour ${animal.nom}`} message="Ajoutez une photo pour suivre son évolution physique." />}
+    {loading ? <Skeleton type="card" density="comfortable" /> : error && !pictures.length ? <ErrorState message="Impossible de charger le suivi visuel." onRetry={onRetry} /> : ordered.length ? <View onLayout={(event) => setCarouselWidth(event.nativeEvent.layout.width)} style={{ width: "100%", gap: spacing.sm }}>{carouselWidth ? <ScrollView ref={carouselRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} decelerationRate="fast" onMomentumScrollEnd={(event) => setActiveIndex(Math.round(event.nativeEvent.contentOffset.x / carouselWidth))} accessibilityLabel="Photos d’évolution physique, de la plus récente à la plus ancienne">{ordered.map((picture) => <Pressable key={picture.id} accessibilityRole="button" accessibilityLabel={`Ouvrir la photo de ${formatPictureMonth(picture.recordedAt)}`} onPress={() => onOpen(picture)} style={{ width: carouselWidth, gap: spacing.sm }}><Image source={getCachedImageSource(picture.uri)} cachePolicy="memory-disk" contentFit="cover" style={{ width: "100%", aspectRatio: 4 / 3, borderRadius: radii.lg, backgroundColor: colors.surfaceVariant }} accessibilityLabel={`Évolution de ${animal.nom}, ${formatPictureMonth(picture.recordedAt)}`} /><Text style={{ color: colors.textPrimary, fontFamily: typography.fonts.semiBold, fontSize: typography.sizes.md, textAlign: "center", textTransform: "capitalize" }}>{formatPictureMonth(picture.recordedAt)}</Text></Pressable>)}</ScrollView> : null}<View accessibilityRole="text" accessibilityLabel={`Photo ${activeIndex + 1} sur ${ordered.length}`} style={{ flexDirection: "row", justifyContent: "center", gap: spacing.xs }}>{ordered.map((picture, index) => <View key={picture.id} style={{ width: 8, height: 8, borderRadius: radii.full, backgroundColor: index === activeIndex ? colors.primary : colors.border }} />)}</View></View> : <EmptyState title={`Aucune photo pour ${animal.nom}`} message="Ajoutez une photo pour suivre son évolution physique." />}
     {onAdd ? <Button label="Gérer les photos" icon="add" variant="secondary" size="large" fullWidth onPress={onAdd} /> : null}
   </View>;
 }

@@ -1,15 +1,8 @@
+import type { Event } from '../../models/Event';
+
 let counter = 1;
 
-type MockEvent = {
-  id: number;
-  nom: string;
-  dateevent: string;
-  animaux: number[];
-  eventtype: string;
-  [key: string]: unknown;
-};
-
-export function createMockEvent(overrides: Partial<MockEvent> = {}): MockEvent {
+export function createMockEvent(overrides: Partial<Event> = {}): Event {
   const id = counter++;
   return {
     id,
@@ -21,25 +14,25 @@ export function createMockEvent(overrides: Partial<MockEvent> = {}): MockEvent {
   };
 }
 
-export const createMockBaladeEvent = (o: Partial<MockEvent> = {}) =>
+export const createMockBaladeEvent = (o: Partial<Event> = {}) =>
   createMockEvent({ eventtype: 'balade', note: 4, ...o });
 
-export const createMockEntrainementEvent = (o: Partial<MockEvent> = {}) =>
+export const createMockEntrainementEvent = (o: Partial<Event> = {}) =>
   createMockEvent({ eventtype: 'entrainement', discipline: 'Dressage', ...o });
 
-export const createMockConcoursEvent = (o: Partial<MockEvent> = {}) =>
+export const createMockConcoursEvent = (o: Partial<Event> = {}) =>
   createMockEvent({ eventtype: 'concours', epreuve: 'Complet', placement: '1', ...o });
 
-export const createMockSoinsEvent = (o: Partial<MockEvent> = {}) =>
+export const createMockSoinsEvent = (o: Partial<Event> = {}) =>
   createMockEvent({ eventtype: 'soins', traitement: 'Vermifuge', ...o });
 
-export const createMockRdvEvent = (o: Partial<MockEvent> = {}) =>
+export const createMockRdvEvent = (o: Partial<Event> = {}) =>
   createMockEvent({ eventtype: 'rdv', specialiste: 'Vétérinaire', ...o });
 
-export const createMockDepenseEvent = (o: Partial<MockEvent> = {}) =>
+export const createMockDepenseEvent = (o: Partial<Event> = {}) =>
   createMockEvent({ eventtype: 'depense', depense: 150, ...o });
 
-export const createMockAutreEvent = (o: Partial<MockEvent> = {}) =>
+export const createMockAutreEvent = (o: Partial<Event> = {}) =>
   createMockEvent({ eventtype: 'autre', ...o });
 
 export function resetEventCounter() {

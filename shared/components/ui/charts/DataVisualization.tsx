@@ -6,6 +6,7 @@ import { useAppTheme } from "../../../../theme/useAppTheme";
 import { Card } from "../content";
 import { Skeleton } from "../feedback";
 import { Icon } from "../icons";
+import { useResponsiveLayout } from "../layout/useResponsiveLayout";
 import { ChartTooltip, type ChartTooltipProps } from "./ChartTooltip";
 import {
   clampIntensity,
@@ -54,6 +55,7 @@ export function DataVisualization({
   testID,
 }: DataVisualizationProps) {
   const { colors } = useAppTheme();
+  const { canSplit } = useResponsiveLayout();
   const summary = accessibilitySummary ?? getChartSummary(data);
   return (
     <Card
@@ -61,7 +63,7 @@ export function DataVisualization({
       testID={testID}
       style={{
         width: "100%",
-        maxWidth: componentTokens.content.dataVisualization.width,
+        maxWidth: canSplit ? undefined : componentTokens.content.dataVisualization.width,
         minHeight: componentTokens.content.dataVisualization.height,
         height:
           type === "line" || type === "bar"

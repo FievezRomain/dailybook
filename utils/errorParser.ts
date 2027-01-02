@@ -31,6 +31,7 @@ const MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.INTERNAL_ERROR]: 'Une erreur est survenue. Reessayez dans un instant.',
   [AppErrorCode.NETWORK_ERROR]: 'Impossible de rejoindre le serveur. Reessayez dans un instant.',
 };
+const messagesByCode = new Map(Object.entries(MESSAGES));
 
 export function parseApiError(error: unknown): ParsedError {
   if (axios.isAxiosError(error)) {
@@ -80,7 +81,7 @@ export function parseApiError(error: unknown): ParsedError {
 
 function getSafeUserMessage(code: AppErrorCode, apiMessage?: string): string {
   if (!apiMessage || code === AppErrorCode.INTERNAL_ERROR) {
-    return MESSAGES[code];
+    return messagesByCode.get(code) ?? MESSAGES[AppErrorCode.INTERNAL_ERROR];
   }
 
   return apiMessage;

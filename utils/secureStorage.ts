@@ -10,6 +10,7 @@
  * par SecureStore qui supporte jusqu'à ~10 Ko par clé sur iOS/Android.
  */
 import * as SecureStore from 'expo-secure-store';
+import LoggerService from '../services/logs/LoggerService';
 
 const KEY_PREFIX = 'mdb_';
 
@@ -31,7 +32,7 @@ export const secureStorage = {
     try {
       await SecureStore.setItemAsync(sanitizeKey(key), value);
     } catch (err: unknown) {
-      if (__DEV__) console.warn('[secureStorage] setItem failed', err);
+      if (__DEV__) LoggerService.warn('Écriture dans SecureStore impossible', { error: err });
     }
   },
 
@@ -39,7 +40,7 @@ export const secureStorage = {
     try {
       await SecureStore.deleteItemAsync(sanitizeKey(key));
     } catch (err: unknown) {
-      if (__DEV__) console.warn('[secureStorage] removeItem failed', err);
+      if (__DEV__) LoggerService.warn('Suppression dans SecureStore impossible', { error: err });
     }
   },
 };

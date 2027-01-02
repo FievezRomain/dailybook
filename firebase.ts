@@ -1,5 +1,4 @@
 import { initializeApp, FirebaseApp } from 'firebase/app';
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore – getReactNativePersistence is available at runtime in RN but missing from TS types
 import { initializeAuth, getReactNativePersistence, Auth } from "firebase/auth";
 import AsyncStorage from '@react-native-async-storage/async-storage';

@@ -30,7 +30,7 @@ export function TopBar({ title, context = 'root', material = 'solid', scrolled =
   return (
     <NavigationSurface material={material} style={[{ height: componentTokens.navigation.topBarHeight, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, borderBottomWidth: scrolled ? 1 : 0, borderBottomColor: colors.border, backgroundColor: material === 'glass' ? colors.glassBackground : colors.surface, shadowColor: colors.textPrimary, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 2, elevation: 1 }, style]}>
       {context === 'detail' ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Retour" onPress={onBack} style={{ width: 24, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" size="lg" /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Retour" hitSlop={spacing.sm} onPress={onBack} style={{ width: 24, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" size="lg" /></Pressable>
       ) : null}
       {brandedRoot ? (
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}>

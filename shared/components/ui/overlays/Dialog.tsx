@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { componentTokens } from '../../../../theme/componentTokens';
 import { alpha } from '../../../../theme/primitives';
 import { radii, spacing, typography } from '../../../../theme/scales';
@@ -8,6 +8,7 @@ import { Button } from '../actions';
 import { Icon } from '../icons';
 import { getDialogIcon, type DialogType } from './dialogUtils';
 import { resolveOverlaySurfaceColor } from './overlayStyles';
+import { CenteredOverlay, VascoModal } from './VascoModal';
 
 export interface DialogProps {
   open: boolean;
@@ -45,8 +46,8 @@ export function Dialog({ open, type = 'info', title, description, confirmLabel, 
   const requestClose = () => { if (!busy) onClose(); };
 
   return (
-    <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={requestClose}>
-      <Pressable accessibilityRole="none" onPress={requestClose} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, backgroundColor: colors.overlay }}>
+    <VascoModal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={requestClose}>
+      <CenteredOverlay onClose={requestClose}>
         <Pressable onPress={(event) => event.stopPropagation()} accessibilityRole="alert" accessibilityLabel={title} testID={testID} style={{ width: '100%', maxWidth: componentTokens.dialog.width, gap: spacing.md, alignItems: 'center', paddingTop: spacing.lg, paddingBottom: 20, paddingHorizontal: 20, borderRadius: radii.modal, borderWidth: 1, borderColor: colors.border, backgroundColor: resolveOverlaySurfaceColor(colors), shadowColor: alpha.black16, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 1, shadowRadius: 8, elevation: 8 }}>
           <View style={{ width: componentTokens.dialog.iconSize, height: componentTokens.dialog.iconSize, borderRadius: radii.full, alignItems: 'center', justifyContent: 'center', backgroundColor: destructive ? colors.errorSurface : colors.surfaceVariant }}>
             <Icon name={getDialogIcon(type)} size="lg" color={destructive ? colors.error : colors.primary} />
@@ -58,7 +59,7 @@ export function Dialog({ open, type = 'info', title, description, confirmLabel, 
             <Button label={confirmLabel ?? (destructive ? 'Supprimer' : 'Confirmer')} variant={destructive ? 'destructive' : 'primary'} size="medium" loading={busy} onPress={() => void confirm()} style={{ flex: 1 }} />
           </View>
         </Pressable>
-      </Pressable>
-    </Modal>
+      </CenteredOverlay>
+    </VascoModal>
   );
 }

@@ -27,7 +27,7 @@ describe('useWishesQuery', () => {
 
   it('returns fetched wishes on success', async () => {
     const wishes = [createMockWish(), createMockWish()];
-    mockedGetWishes.mockResolvedValue(wishes as any);
+    mockedGetWishes.mockResolvedValue(wishes);
 
     const { result } = renderHook(() => useWishesQuery(), { wrapper: createQueryWrapper() });
 
@@ -48,13 +48,13 @@ describe('useWishMutations — create', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
   it('create mutation calls WishService.createWish', async () => {
-    mockedCreateWish.mockResolvedValue(createMockWish() as any);
+    mockedCreateWish.mockResolvedValue(createMockWish());
     mockedGetWishes.mockResolvedValue([]);
 
     const { result } = renderHook(() => useWishMutations(), { wrapper: createQueryWrapper() });
 
     await act(async () => {
-      await result.current.create.mutateAsync({ nom: 'Selle neuve' } as any);
+      await result.current.create.mutateAsync({ nom: 'Selle neuve' });
     });
 
     expect(mockedCreateWish).toHaveBeenCalledWith({ nom: 'Selle neuve' });
@@ -62,7 +62,7 @@ describe('useWishMutations — create', () => {
 
   it('create mutation rolls back on error', async () => {
     const wrapper = createQueryWrapper();
-    mockedGetWishes.mockResolvedValue([createMockWish()] as any);
+    mockedGetWishes.mockResolvedValue([createMockWish()]);
     mockedCreateWish.mockRejectedValue(new Error('fail'));
 
     const { result: queryResult } = renderHook(() => useWishesQuery(), { wrapper });
@@ -71,7 +71,7 @@ describe('useWishMutations — create', () => {
     await waitFor(() => expect(queryResult.current.isSuccess).toBe(true));
 
     await act(async () => {
-      try { await mutResult.current.create.mutateAsync({ nom: 'Fail' } as any); } catch {}
+      try { await mutResult.current.create.mutateAsync({ nom: 'Fail' }); } catch {}
     });
 
     await waitFor(() => expect(queryResult.current.data).toHaveLength(1));
@@ -82,7 +82,7 @@ describe('useWishMutations — remove', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
   it('remove mutation calls WishService.deleteWish', async () => {
-    mockedDeleteWish.mockResolvedValue(undefined as any);
+    mockedDeleteWish.mockResolvedValue(undefined);
     mockedGetWishes.mockResolvedValue([]);
 
     const { result } = renderHook(() => useWishMutations(), { wrapper: createQueryWrapper() });

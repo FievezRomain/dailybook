@@ -43,10 +43,6 @@ import {
 
 type GroupTab = "animals" | "members";
 type GroupAction = "edit" | "delete" | "leave";
-const groupTabs = [
-  { id: "animals", label: "Animaux" },
-  { id: "members", label: "Membres" },
-] as const;
 const groupActions: readonly OverlayActionItem<GroupAction>[] = [
   {
     id: "edit",

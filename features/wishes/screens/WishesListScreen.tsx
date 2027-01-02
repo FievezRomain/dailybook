@@ -1,5 +1,6 @@
+import { AdaptiveMasonry } from '../../../shared/components/ui/layout';
 import { useEffect, useMemo, useState } from "react";
-import { Image, RefreshControl, Text, View } from "react-native";
+import { Image, RefreshControl, View } from "react-native";
 
 import { useNotificationsQuery } from "@hooks/queries/useNotificationsQuery";
 import { useWishesQuery } from "@hooks/queries/useWishesQuery";
@@ -22,8 +23,7 @@ import {
   type GlobalCreateTarget,
 } from "@shared/components/ui";
 import type { Material } from "@theme/materials";
-import { spacing, typography } from "@theme/scales";
-import { useAppTheme } from "@theme/useAppTheme";
+import { spacing } from "@theme/scales";
 
 import { getInitials } from "../../home/homeUtils";
 import { tabs, type MainTabId } from "../../home/mainTabs";
@@ -60,13 +60,11 @@ export function WishesListScreen({
   activeMainTab = "home",
   onSelectTab,
   onOpenWish,
-  onCreateWish,
   onCreate,
   onNotifications,
   onAccount,
   onBack,
 }: WishesListScreenProps) {
-  const { colors } = useAppTheme();
   const user = useAuthStore((state) => state.user);
   const wishesQuery = useWishesQuery();
   const notificationsQuery = useNotificationsQuery();
@@ -75,7 +73,7 @@ export function WishesListScreen({
   const setActiveTab = (value: WishListTab) => setFilters((current) => ({ ...current, activeTab: value }));
   const setSearch = (value: string) => setFilters((current) => ({ ...current, search: value }));
   const [createOpen, setCreateOpen] = useState(false);
-  const wishes = wishesQuery.data ?? [];
+  const wishes = useMemo(() => wishesQuery.data ?? [], [wishesQuery.data]);
   const visibleWishes = useMemo(
     () => {
       const normalizedSearch = search.trim().toLocaleLowerCase('fr-FR');
@@ -99,7 +97,7 @@ export function WishesListScreen({
 
   return (
     <>
-      <RootScreen
+      <RootScreen wide
         header={
           <TopBar
             title="Souhaits"
@@ -159,38 +157,16 @@ export function WishesListScreen({
           ) : visibleWishes.length === 0 ? (
             search.trim() ? <EmptyState type="search" title="Aucun résultat" message="Essayez un autre intitulé ou destinataire." actionLabel="Effacer la recherche" onAction={() => setSearch('')} /> : <EmptyState title={emptyCopy[0]} message={emptyCopy[1]} />
           ) : (
-            <View
-              style={{
-                width: "100%",
-                maxWidth: 420,
-                alignSelf: "center",
-                flexDirection: "row",
-                alignItems: "flex-start",
-                gap: spacing.md,
-              }}
-            >
-              {[0, 1].map((column) => (
-                <View
-                  key={column}
-                  style={{
-                    flex: 1,
-                    gap: spacing.md,
-                    paddingTop: column === 1 ? spacing.lg : 0,
-                  }}
-                >
-                  {visibleWishes
-                    .filter((_, index) => index % 2 === column)
-                    .map((wish) => (
-                      <WishMasonryCard
-                        key={wish.id}
-                        wish={wish}
-                        material={material}
-                        onPress={() => onOpenWish(wish.id)}
-                      />
-                    ))}
-                </View>
+            <AdaptiveMasonry>
+              {visibleWishes.map((wish) => (
+                <WishMasonryCard
+                  key={wish.id}
+                  wish={wish}
+                  material={material}
+                  onPress={() => onOpenWish(wish.id)}
+                />
               ))}
-            </View>
+            </AdaptiveMasonry>
           )}
         </View>
       </RootScreen>

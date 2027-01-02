@@ -1,4 +1,3 @@
-import axios from 'axios';
 import { parseApiError } from './errorParser';
 import { AppErrorCode } from '../types/AppErrorCode';
 
@@ -9,19 +8,19 @@ function makeAxiosError(status: number, body?: Record<string, unknown>) {
       status,
       data: body,
     },
-  } as any;
+  };
 }
 
 function makeNetworkError() {
   return {
     isAxiosError: true,
     response: undefined,
-  } as any;
+  };
 }
 
 jest.mock('axios', () => ({
   ...jest.requireActual('axios'),
-  isAxiosError: (e: any) => e?.isAxiosError === true,
+  isAxiosError: (error: unknown) => typeof error === 'object' && error !== null && 'isAxiosError' in error && error.isAxiosError === true,
 }));
 
 describe('parseApiError', () => {
@@ -115,7 +114,7 @@ describe('parseApiError', () => {
 
     it('falls back to status code if body.error.code is unknown', () => {
       const body = { success: false, error: { code: 'UNKNOWN_CODE', message: 'Hmm' } };
-      const result = parseApiError(makeAxiosError(401, body as any));
+      const result = parseApiError(makeAxiosError(401, body));
       expect(result.code).toBe(AppErrorCode.UNAUTHORIZED);
     });
 
@@ -142,7 +141,7 @@ describe('parseApiError', () => {
           details: { field: 'nom', message: 'Requis' },
         },
       };
-      const result = parseApiError(makeAxiosError(422, body as any));
+      const result = parseApiError(makeAxiosError(422, body));
       expect(result.details).toEqual([]);
     });
   });

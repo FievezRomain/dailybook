@@ -1,13 +1,14 @@
 import Toast from 'react-native-toast-message';
 import { eventTypeColors } from '../../../theme/tokens';
 
+const colorsByEventType = new Map(Object.entries(eventTypeColors));
 /**
  * Helpers utilisés par ModalEvents pour la conversion couleurs et la validation numérique.
  */
 
 export function getColorByEventType(type: string | undefined): string | undefined {
   if (!type) return undefined;
-  return (eventTypeColors as Record<string, string>)[type];
+  return colorsByEventType.get(type);
 }
 
 export function hexToRgba(hex: string | undefined, opacity: number): string | null {
@@ -25,8 +26,9 @@ export function hexToRgba(hex: string | undefined, opacity: number): string | nu
  * Mute `data[attribute]` si valide. Retourne false avec Toast en cas d'erreur.
  */
 export function checkNumericFormat(data: Record<string, unknown>, attribute: string): boolean {
-  if (data[attribute] !== undefined && data[attribute] !== null && data[attribute] !== '') {
-    const numericValue = parseFloat(String(data[attribute]).replace(',', '.').replace(' ', ''));
+  const field = Object.getOwnPropertyDescriptor(data, attribute);
+  if (field && field.value != null && field.value !== '') {
+    const numericValue = parseFloat(String(field.value).replace(',', '.').replace(' ', ''));
     if (isNaN(numericValue)) {
       Toast.show({
         position: 'top',
@@ -36,7 +38,7 @@ export function checkNumericFormat(data: Record<string, unknown>, attribute: str
       });
       return false;
     }
-    data[attribute] = numericValue;
+    Object.defineProperty(data, attribute, { ...field, value: numericValue });
   }
   return true;
 }

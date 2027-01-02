@@ -145,9 +145,9 @@ export const FileService = {
       });
     }
 
-    const settled = await Promise.allSettled(waiting.map(({ promise }) => promise));
-    settled.forEach((result, index) => {
-      if (result.status === 'fulfilled') resolved.set(waiting[index].key, result.value);
+    const settled = await Promise.allSettled(waiting.map(async ({ key, promise }) => ({ key, url: await promise })));
+    settled.forEach((result) => {
+      if (result.status === 'fulfilled') resolved.set(result.value.key, result.value.url);
     });
     return resolved;
   },
@@ -187,10 +187,10 @@ export const FileService = {
     ressourceId?: number | string,
     sizeBytes?: number,
   ): Promise<string> {
-    const imageKinds: Partial<Record<RessourceType, ImageUploadKind>> = {
-      user: 'profile', animal: 'animal', body: 'body', wish: 'wish',
-    };
-    const imageKind = imageKinds[ressourceType]
+    const imageKinds = new Map<RessourceType, ImageUploadKind>([
+      ['user', 'profile'], ['animal', 'animal'], ['body', 'body'], ['wish', 'wish'],
+    ]);
+    const imageKind = imageKinds.get(ressourceType)
       ?? (ressourceType === 'event' && contentType.startsWith('image/') ? 'event' : undefined);
     const prepared = imageKind
       ? await prepareImageUpload({ uri: fileUri }, imageKind)

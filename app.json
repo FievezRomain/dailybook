@@ -10,7 +10,7 @@
     "runtimeVersion": {
       "policy": "appVersion"
     },
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "assetBundlePatterns": [
       "**/*"

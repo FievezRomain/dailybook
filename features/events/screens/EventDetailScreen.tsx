@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Share, Text, View } from 'react-native';
 import { useAnimalsQuery } from '../../../hooks/queries/useAnimalsQuery';
-import { useEventMutations, useEventsQuery } from '../../../hooks/queries/useEventsQuery';
+import { useEventMutations, useEventQuery } from '../../../hooks/queries/useEventsQuery';
 import { ActionSheet, Avatar, Banner, Button, Card, DetailScreen, Dialog, EmptyState, FileItem, Icon, IconButton, MediaViewer, PremiumGate, Skeleton, TopBar, type OverlayActionItem } from '../../../shared/components/ui';
 import type { EventDocument } from '../../../models/EventDocument';
 import { deleteEventDocument, getEventDocumentUrl } from '../../../services/api/EventService';
@@ -42,9 +42,9 @@ export interface EventDetailScreenProps { eventId: number; onBack: () => void; o
 export function EventDetailScreen({ eventId, onBack, onDeleted, initialFeedback, onEdit = () => undefined, onDuplicate = () => undefined, onShare = () => undefined, onComparePlans = () => undefined }: EventDetailScreenProps) {
   const { colors } = useAppTheme();
   const premium = isPremiumSubscription(useAuthStore((state) => state.user?.subscription));
-  const eventsQuery = useEventsQuery(); const animalsQuery = useAnimalsQuery(); const mutations = useEventMutations();
+  const eventsQuery = useEventQuery(eventId); const animalsQuery = useAnimalsQuery(); const mutations = useEventMutations();
   const setFormData = useEventWizardStore((state) => state.setFormData); const resetWizard = useEventWizardStore((state) => state.reset);
-  const event = (eventsQuery.data ?? []).find((item) => item.id === eventId);
+  const event = eventsQuery.data;
   const [actionsOpen, setActionsOpen] = useState(false); const [deleteOpen, setDeleteOpen] = useState(false); const [scopeOpen, setScopeOpen] = useState(false); const [deleteScopeOpen, setDeleteScopeOpen] = useState(false); const [deleteScope, setDeleteScope] = useState<EventDeleteScope>('occurrence');
   const [quickEditOpen, setQuickEditOpen] = useState(false);
   const [documentUploading, setDocumentUploading] = useState<EventDocumentUploadKind>();

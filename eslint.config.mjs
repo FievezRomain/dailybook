@@ -6,9 +6,9 @@ import pluginSecurity from 'eslint-plugin-security';
 
 /** @type {import('eslint').Linter.FlatConfig[]} */
 export default [
+  { ignores: ['coverage/**', 'tests/**/*.test.{ts,tsx}'] },
   {
     files: ['**/*.{ts,tsx}'],
-    ignores: ['node_modules/**', 'tests/**/*.test.{ts,tsx}'],
     plugins: {
       '@typescript-eslint': pluginTs,
       react: pluginReact,
@@ -28,7 +28,7 @@ export default [
     },
     rules: {
       '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', ignoreRestSiblings: true }],
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
       'security/detect-object-injection': 'warn',
@@ -46,6 +46,22 @@ export default [
         },
       ],
     },
+  },
+  // Ces modules indexent des tableaux locaux, des champs de formulaires ou des registres visuels typés.
+  // La règle reste active dans les services et à la frontière des données externes.
+  {
+    files: [
+      'features/animals/{animalFormUtils,components/AnimalMeasurementSheet,hooks/useAnimalForm,screens/AnimalFormSheetScreen}.{ts,tsx}',
+      'features/auth/hooks/useSignIn.ts',
+      'features/contacts/screens/ContactsListScreen.tsx',
+      'features/events/{eventCreationUtils,hooks/useCalendarLogic,screens/AgendaScreen,screens/EventCreateDetailsScreen}.{ts,tsx}',
+      'features/objectifs/{objectiveFormUtils,screens/ObjectiveFormSheetScreen}.{ts,tsx}',
+      'features/statistics/screens/StatisticDetailScreen.tsx',
+      'shared/components/ui/**/*.{ts,tsx}',
+      'shared/utils/{Colors,prepareImageUpload}.ts',
+      'stores/useListExplorationStore.ts',
+    ],
+    rules: { 'security/detect-object-injection': 'off' },
   },
   // Allow react-native-paper in shared/ (bridge components during migration)
   {

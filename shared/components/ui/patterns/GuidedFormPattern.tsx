@@ -29,12 +29,13 @@ export interface GuidedFormPatternProps {
 export function GuidedFormPattern({ header, currentStep, totalSteps, stepTitle, stepDescription, children, primaryLabel, onPrimary, onPrevious, onExitRequest, dirty = false, primaryDisabled = false, primaryLoading = false, onPrimaryError, keyboardVerticalOffset = 0, testID }: GuidedFormPatternProps) {
   const { colors } = useAppTheme();
   const progress = normalizeWizardStep(currentStep, totalSteps);
+  const { current: accessibleStep } = progress;
   const titleRef = useRef<Text>(null);
   const submittingRef = useRef(false);
   const [localLoading, setLocalLoading] = useState(false);
   const loading = primaryLoading || localLoading;
 
-  useEffect(() => { const handle = findNodeHandle(titleRef.current); if (handle) AccessibilityInfo.setAccessibilityFocus(handle); }, [progress.current]);
+  useEffect(() => { const handle = findNodeHandle(titleRef.current); if (handle) AccessibilityInfo.setAccessibilityFocus(handle); }, [accessibleStep]);
   const handleBack = () => { if (progress.current > 1) onPrevious(); else onExitRequest(dirty); };
   const handlePrimary = async () => { if (submittingRef.current || loading || primaryDisabled) return; submittingRef.current = true; try { const result = onPrimary(); if (result instanceof Promise) { setLocalLoading(true); await result; } } catch (error) { onPrimaryError?.(error); } finally { submittingRef.current = false; setLocalLoading(false); } };
   const footer = <View style={{ paddingBottom: spacing.sm }}><Button label={primaryLabel} onPress={() => void handlePrimary()} fullWidth size="large" disabled={primaryDisabled} loading={loading} /></View>;

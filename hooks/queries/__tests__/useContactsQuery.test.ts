@@ -26,7 +26,7 @@ describe('useContactsQuery', () => {
 
   it('returns fetched contacts on success', async () => {
     const contacts = [createMockContact(), createMockContact()];
-    mockedGetContacts.mockResolvedValue(contacts as any);
+    mockedGetContacts.mockResolvedValue(contacts);
 
     const { result } = renderHook(() => useContactsQuery(), { wrapper: createQueryWrapper() });
 
@@ -47,14 +47,14 @@ describe('useContactMutations — create', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
   it('create mutation calls ContactService.createContact', async () => {
-    const contact = createMockContact() as any;
+    const contact = createMockContact();
     mockedCreateContact.mockResolvedValue(contact);
     mockedGetContacts.mockResolvedValue([]);
 
     const { result } = renderHook(() => useContactMutations(), { wrapper: createQueryWrapper() });
 
     await act(async () => {
-      await result.current.create.mutateAsync({ nom: 'Dupont' } as any);
+      await result.current.create.mutateAsync({ nom: 'Dupont' });
     });
 
     expect(mockedCreateContact).toHaveBeenCalledWith({ nom: 'Dupont' });
@@ -62,7 +62,7 @@ describe('useContactMutations — create', () => {
 
   it('create mutation rolls back on error', async () => {
     const wrapper = createQueryWrapper();
-    const existing = [createMockContact()] as any[];
+    const existing = [createMockContact()];
     mockedGetContacts.mockResolvedValue(existing);
     mockedCreateContact.mockRejectedValue(new Error('fail'));
 
@@ -72,7 +72,7 @@ describe('useContactMutations — create', () => {
     await waitFor(() => expect(queryResult.current.isSuccess).toBe(true));
 
     await act(async () => {
-      try { await mutResult.current.create.mutateAsync({ nom: 'Fail' } as any); }
+      try { await mutResult.current.create.mutateAsync({ nom: 'Fail' }); }
       catch {}
     });
 
@@ -84,7 +84,7 @@ describe('useContactMutations — remove', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
   it('remove mutation calls ContactService.deleteContact', async () => {
-    mockedDeleteContact.mockResolvedValue(undefined as any);
+    mockedDeleteContact.mockResolvedValue(undefined);
     mockedGetContacts.mockResolvedValue([]);
 
     const { result } = renderHook(() => useContactMutations(), { wrapper: createQueryWrapper() });

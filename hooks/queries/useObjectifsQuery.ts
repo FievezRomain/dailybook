@@ -6,10 +6,11 @@ import { Objectif } from '../../models/Objectif';
 
 export const OBJECTIFS_KEY = ['objectifs'] as const;
 
-export function useObjectifsQuery() {
+export function useObjectifsQuery(enabled = true) {
   return useQuery({
     queryKey: OBJECTIFS_KEY,
     queryFn: ObjectifService.getObjectifs,
+    enabled,
   });
 }
 
@@ -27,8 +28,9 @@ export function useObjectifMutations() {
         title: body.title,
         animaux: body.animaux ?? [],
         sousetapes: [],
-        datedebut: new Date(body.datedebut ?? Date.now()),
-        datefin: new Date(body.datefin ?? Date.now()),
+        datedebut: body.datedebut,
+        datefin: body.datefin,
+        status: 'no_steps',
         syncing: true,
       };
       queryClient.setQueryData<Objectif[]>(OBJECTIFS_KEY, (prev = []) => [optimisticItem, ...prev]);
@@ -51,7 +53,14 @@ export function useObjectifMutations() {
       await queryClient.cancelQueries({ queryKey: OBJECTIFS_KEY });
       const snapshot = queryClient.getQueryData<Objectif[]>(OBJECTIFS_KEY);
       queryClient.setQueryData<Objectif[]>(OBJECTIFS_KEY, (prev = []) =>
-        prev.map((item) => (item.id === Number(id) ? { ...item, ...body, syncing: true } as unknown as Objectif : item)),
+        prev.map((item) => (item.id === Number(id) ? {
+          ...item,
+          title: body.title,
+          datedebut: body.datedebut,
+          datefin: body.datefin,
+          animaux: body.animaux,
+          syncing: true,
+        } : item)),
       );
       return { snapshot };
     },
@@ -101,6 +110,17 @@ export function useObjectifMutations() {
     },
     onError: (_error, _variables, context) => {
       if (context?.snapshot) queryClient.setQueryData(OBJECTIFS_KEY, context.snapshot);
+    },
+    onSuccess: (subtask, { objectiveId }) => {
+      queryClient.setQueryData<Objectif[]>(OBJECTIFS_KEY, (previous) => previous?.map((objective) =>
+        objective.id === Number(objectiveId)
+          ? {
+            ...objective,
+            status: subtask.objective_status,
+            sousetapes: objective.sousetapes.map((step) => step.id === subtask.id ? { ...step, state: subtask.state } : step),
+          }
+          : objective,
+      ));
     },
   });
 

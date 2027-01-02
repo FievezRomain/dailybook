@@ -5,10 +5,13 @@ export type ObjectifEtape = {
     order: number;
 }
 
+export type ObjectiveStatus = 'in_progress' | 'completed' | 'expired' | 'no_steps';
+
 export type Objectif = {
     id: number;
-    datedebut: Date;
-    datefin: Date;
+    datedebut: Date | string | null;
+    datefin: Date | string | null;
+    status: ObjectiveStatus;
     title: string;
     animaux: number[];
     temporalityobjectif?: string;

@@ -5,6 +5,7 @@ export function createMockWish(overrides: Record<string, unknown> = {}) {
   return {
     id,
     nom: `Voeu_${id}`,
+    destinataire: '',
     description: 'Description du voeu',
     acquis: false,
     priorite: 1,

@@ -15,6 +15,7 @@ import {
   AnimalSelectorItem,
   AnimalSelectorMore,
   Button,
+  AdaptiveColumns,
   BottomBar,
   Card,
   EmptyState,
@@ -98,7 +99,7 @@ export function AgendaScreen({
   const [draftTypes, setDraftTypes] = useState<string[]>([]);
   const [draftAnimalIds, setDraftAnimalIds] = useState<number[]>([]);
   const [animalHistoryExpanded, setAnimalHistoryExpanded] = useState(false);
-  const events = eventsQuery.data ?? [];
+  const events = useMemo(() => eventsQuery.data ?? [], [eventsQuery.data]);
   const animals = animalsQuery.data ?? [];
   const searchActive = query.trim().length > 0;
   const displayedEvents = useMemo(
@@ -136,6 +137,7 @@ export function AgendaScreen({
   return (
     <>
       <RootScreen
+        wide
         header={
           <TopBar
             title="Agenda"
@@ -199,7 +201,9 @@ export function AgendaScreen({
             }}
           />
         </View>
-        <InlineCalendar
+        <AdaptiveColumns
+          testID="agenda-calendar-columns"
+          first={<InlineCalendar
           current={visibleMonth}
           selectedDate={selectedDate}
           markedDates={marks}
@@ -215,7 +219,8 @@ export function AgendaScreen({
             setStoredDate(date);
           }}
           onMonthChange={setVisibleMonth}
-        />
+          />}
+          second={<>
         <Text
           style={{
             color: colors.textPrimary,
@@ -336,6 +341,8 @@ export function AgendaScreen({
             );
           })
         )}
+          </>}
+        />
       </RootScreen>
       <GlobalCreateMenu
         open={createOpen}

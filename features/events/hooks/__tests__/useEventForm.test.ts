@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { renderHook, act, waitFor } from '@testing-library/react';
+import { renderHook, act } from '@testing-library/react';
 import { useEventForm } from '../useEventForm';
 import * as EventService from '../../../../services/api/EventService';
 
@@ -26,7 +26,7 @@ describe('useEventForm', () => {
   });
 
   it('submit (create) calls createEvent with form data', async () => {
-    mockedCreateEvent.mockResolvedValue(undefined as any);
+    mockedCreateEvent.mockResolvedValue({ id: 1, nom: 'Balade', dateevent: '2026-12-30', animaux: [], eventtype: 'balade' });
     const onSuccess = jest.fn();
     const onClose = jest.fn();
 
@@ -45,8 +45,8 @@ describe('useEventForm', () => {
   });
 
   it('submit (modify) calls updateEvent with id and data', async () => {
-    const updated = { id: 42, nom: 'Sortie modifiée', eventtype: 'balade' };
-    mockedUpdateEvent.mockResolvedValue(updated as any);
+    const updated = { id: 42, nom: 'Sortie modifiée', eventtype: 'balade' as const, dateevent: '2026-12-30', animaux: [] };
+    mockedUpdateEvent.mockResolvedValue(updated);
     const onSuccess = jest.fn();
     const onClose = jest.fn();
 
@@ -62,7 +62,7 @@ describe('useEventForm', () => {
   });
 
   it('sets loading=true during submit then loading=false after', async () => {
-    let resolveCreate!: (v: any) => void;
+    let resolveCreate!: (value: Awaited<ReturnType<typeof mockedCreateEvent>>) => void;
     mockedCreateEvent.mockImplementation(() => new Promise((res) => { resolveCreate = res; }));
 
     const { result } = renderHook(() => useEventForm('create'));
@@ -75,7 +75,7 @@ describe('useEventForm', () => {
     expect(result.current.loading).toBe(true);
 
     await act(async () => {
-      resolveCreate(undefined);
+      resolveCreate({ id: 1, nom: 'Balade', dateevent: '2026-12-30', animaux: [], eventtype: 'balade' });
     });
 
     expect(result.current.loading).toBe(false);
@@ -98,7 +98,7 @@ describe('useEventForm', () => {
   });
 
   it('initValues populates form fields', () => {
-    const event = { id: 1, nom: 'Balade', eventtype: 'balade' };
+    const event = { id: 1, nom: 'Balade', eventtype: 'balade' as const };
     const { result } = renderHook(() => useEventForm('modify', event));
 
     act(() => {

@@ -24,7 +24,7 @@ describe('useNoteForm', () => {
   });
 
   it('submit (create) calls createNote with titre and note fields', async () => {
-    mockedCreateNote.mockResolvedValue(undefined as any);
+    mockedCreateNote.mockResolvedValue({ id: 1, titre: 'Test', note: '' });
     const onSuccess = jest.fn();
     const onClose = jest.fn();
 
@@ -43,8 +43,8 @@ describe('useNoteForm', () => {
   });
 
   it('submit (modify) calls updateNote', async () => {
-    const updated = { id: 3, titre: 'Modifiée' };
-    mockedUpdateNote.mockResolvedValue(updated as any);
+    const updated = { id: 3, titre: 'Modifiée', note: '' };
+    mockedUpdateNote.mockResolvedValue(updated);
     const onSuccess = jest.fn();
     const onClose = jest.fn();
 
@@ -59,7 +59,7 @@ describe('useNoteForm', () => {
   });
 
   it('sets loading=true during submit then loading=false after', async () => {
-    let resolveCreate!: (v: any) => void;
+    let resolveCreate!: (value: Awaited<ReturnType<typeof mockedCreateNote>>) => void;
     mockedCreateNote.mockImplementation(() => new Promise((res) => { resolveCreate = res; }));
 
     const { result } = renderHook(() => useNoteForm('create'), { wrapper: createQueryWrapper() });
@@ -73,7 +73,7 @@ describe('useNoteForm', () => {
     await waitFor(() => expect(mockedCreateNote).toHaveBeenCalled());
 
     await act(async () => {
-      resolveCreate(undefined);
+      resolveCreate({ id: 1, titre: 'Test', note: '' });
     });
 
     expect(result.current.loading).toBe(false);

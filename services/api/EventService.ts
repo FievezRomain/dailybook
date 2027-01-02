@@ -30,6 +30,17 @@ export async function deleteEvent(id: string, scope: 'occurrence' | 'following' 
   await httpClient.delete(`/events/${id}`, { params: { scope } });
 }
 
+export async function getHomeEvents(dateFrom: string, dateTo: string): Promise<Event[]> {
+  const response = await httpClient.get<Event[]>('/events', {
+    params: { date_from: dateFrom, date_to: dateTo, include_overdue_open: true },
+  });
+  return response.data;
+}
+
+export async function getEvent(eventId: number): Promise<Event> {
+  return (await httpClient.get<Event>(`/events/${eventId}`)).data;
+}
+
 export async function createEvent(body: CreateEventPayload): Promise<Event> {
   const response = await httpClient.post('/events', body);
   const data: Event | Event[] = response.data;
@@ -51,8 +62,10 @@ export async function updateEvent(id: string, body: UpdateEventPayload): Promise
 
 /** Mise à jour partielle : état, commentaire, note, dépense */
 export async function patchEvent(eventId: string, body: PatchEventPayload): Promise<Event> {
-  const response = await httpClient.patch(`/events/${eventId}`, body);
-  return response.data;
+  const { data } = await httpClient.patch<Event[]>(`/events/${eventId}`, body, { params: { only_event: true } });
+  const event = data.find((item) => item.id === Number(eventId));
+  if (!event) throw new Error("Le backend n'a pas confirmé la modification de l'événement.");
+  return event;
 }
 
 export async function getEventDocumentUrl(eventId: string, filename: string): Promise<string> {

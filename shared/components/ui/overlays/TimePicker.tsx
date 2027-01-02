@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
-  Modal,
   Pressable,
   Text,
   View,
@@ -15,6 +14,8 @@ import { useAppTheme } from "../../../../theme/useAppTheme";
 import { Button } from "../actions";
 import { TextField } from "../forms";
 import { formatTimePart, wrapTimePart } from "./timeUtils";
+import { useResponsiveLayout } from '../layout/useResponsiveLayout';
+import { CenteredOverlay, VascoModal } from './VascoModal';
 
 export interface TimePickerProps {
   open: boolean;
@@ -37,128 +38,115 @@ export function TimePicker({
   testID,
 }: TimePickerProps) {
   const { colors } = useAppTheme();
-  return (
-    <Modal
-      visible={open}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={onClose}
+  const { short } = useResponsiveLayout();
+  const showWheel = input === "wheel" && !short;
+  const picker = (
+    <Pressable
+      onPress={(event) => event.stopPropagation()}
+      accessibilityRole="summary"
+      accessibilityLabel="Choisir l’heure"
+      testID={testID}
+      style={{
+        width: "100%",
+        maxWidth: componentTokens.picker.time.width,
+        gap: 18,
+        padding: 20,
+        borderRadius: radii.modal,
+        borderWidth: 1,
+        borderColor: colors.border,
+        backgroundColor: colors.surface,
+        shadowColor: alpha.black16,
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 1,
+        shadowRadius: 8,
+        elevation: 8,
+      }}
     >
-      <View
+      <Text
         style={{
-          flex: 1,
-          alignItems: "center",
-          justifyContent: "center",
-          padding: spacing.lg,
-          backgroundColor: colors.overlay,
+          color: colors.textPrimary,
+          fontFamily: typography.fonts.semiBold,
+          fontSize: typography.sizes.lg,
+          lineHeight: 24,
         }}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Fermer le sélecteur d’heure"
-          onPress={onClose}
-          style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
-        />
-        <View
-          accessibilityRole="summary"
-          accessibilityLabel="Choisir l’heure"
-          testID={testID}
-          style={{
-            width: "100%",
-            maxWidth: componentTokens.picker.time.width,
-            gap: 18,
-            padding: 20,
-            borderRadius: radii.modal,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: colors.surface,
-            shadowColor: alpha.black16,
-            shadowOffset: { width: 0, height: 8 },
-            shadowOpacity: 1,
-            shadowRadius: 8,
-            elevation: 8,
-          }}
-        >
+        Choisir l’heure
+      </Text>
+      <Text
+        accessibilityLiveRegion="polite"
+        style={{
+          color: colors.textPrimary,
+          fontFamily: typography.fonts.bold,
+          fontSize: typography.sizes.xxxl,
+          lineHeight: 38,
+          letterSpacing: -0.3,
+          textAlign: "center",
+        }}
+      >
+        {formatTimePart(hour)} : {formatTimePart(minute)}
+      </Text>
+      {showWheel ? (
+        <>
+          <TimePartRow
+            value={hour}
+            max={23}
+            onSelect={(value) => onChange({ hour: value, minute })}
+          />
           <Text
             style={{
-              color: colors.textPrimary,
-              fontFamily: typography.fonts.semiBold,
-              fontSize: typography.sizes.lg,
-              lineHeight: 24,
-            }}
-          >
-            Choisir l’heure
-          </Text>
-          <Text
-            accessibilityLiveRegion="polite"
-            style={{
-              color: colors.textPrimary,
-              fontFamily: typography.fonts.bold,
-              fontSize: typography.sizes.xxxl,
-              lineHeight: 38,
-              letterSpacing: -0.3,
+              color: colors.textSecondary,
+              fontFamily: typography.fonts.regular,
+              fontSize: typography.sizes.control,
+              lineHeight: 20,
               textAlign: "center",
             }}
           >
-            {formatTimePart(hour)} : {formatTimePart(minute)}
+            Heures 00 à 23 · minutes 00 à 59
           </Text>
-          {input === "wheel" ? (
-            <>
-              <TimePartRow
-                value={hour}
-                max={23}
-                onSelect={(value) => onChange({ hour: value, minute })}
-              />
-              <Text
-                style={{
-                  color: colors.textSecondary,
-                  fontFamily: typography.fonts.regular,
-                  fontSize: typography.sizes.control,
-                  lineHeight: 20,
-                  textAlign: "center",
-                }}
-              >
-                Heures 00 à 23 · minutes 00 à 59
-              </Text>
-              <TimePartRow
-                value={minute}
-                max={59}
-                onSelect={(value) => onChange({ hour, minute: value })}
-              />
-            </>
-          ) : (
-            <View style={{ flexDirection: "row", gap: spacing.sm }}>
-              <TextField
-                label="Heures"
-                value={formatTimePart(hour)}
-                keyboardType="number-pad"
-                onChangeText={(value) =>
-                  onChange({
-                    hour: Math.min(23, Math.max(0, Number(value) || 0)),
-                    minute,
-                  })
-                }
-                containerStyle={{ flex: 1 }}
-              />
-              <TextField
-                label="Minutes"
-                value={formatTimePart(minute)}
-                keyboardType="number-pad"
-                onChangeText={(value) =>
-                  onChange({
-                    hour,
-                    minute: Math.min(59, Math.max(0, Number(value) || 0)),
-                  })
-                }
-                containerStyle={{ flex: 1 }}
-              />
-            </View>
-          )}
-          <Button label="Confirmer" fullWidth onPress={onConfirm} />
+          <TimePartRow
+            value={minute}
+            max={59}
+            onSelect={(value) => onChange({ hour, minute: value })}
+          />
+        </>
+      ) : (
+        <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          <TextField
+            label="Heures"
+            value={formatTimePart(hour)}
+            keyboardType="number-pad"
+            onChangeText={(value) =>
+              onChange({
+                hour: Math.min(23, Math.max(0, Number(value) || 0)),
+                minute,
+              })
+            }
+            containerStyle={{ flex: 1 }}
+          />
+          <TextField
+            label="Minutes"
+            value={formatTimePart(minute)}
+            keyboardType="number-pad"
+            onChangeText={(value) =>
+              onChange({
+                hour,
+                minute: Math.min(59, Math.max(0, Number(value) || 0)),
+              })
+            }
+            containerStyle={{ flex: 1 }}
+          />
         </View>
-      </View>
-    </Modal>
+      )}
+      <Button label="Confirmer" fullWidth onPress={onConfirm} />
+    </Pressable>
+  );
+
+  return (
+    <VascoModal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+      {showWheel ? (
+        <Pressable onPress={onClose} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg }}>{picker}</Pressable>
+      ) : <CenteredOverlay onClose={onClose}>{picker}</CenteredOverlay>}
+    </VascoModal>
   );
 }
 const TIME_ITEM_WIDTH = 52;

@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { useAuthStore } from '../stores/useAuthStore';
-import { getFirebaseAuth } from '../firebase';
 
 interface CurrentUser {
   /** Profile utilisateur (backend) */

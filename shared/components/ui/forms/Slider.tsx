@@ -35,19 +35,17 @@ export function Slider({
   const percent = max > min ? ((value - min) / (max - min)) * 100 : 0;
   const color = disabled ? colors.textDisabled : colors.primary;
 
-  const updateAt = (position: number) => {
-    if (!disabled) onChange(valueFromPosition(position, width, min, max, step));
-  };
-
-  const panResponder = useMemo(
-    () => PanResponder.create({
+  const panResponder = useMemo(() => {
+    const updateAt = (position: number) => {
+      if (!disabled) onChange(valueFromPosition(position, width, min, max, step));
+    };
+    return PanResponder.create({
       onStartShouldSetPanResponder: () => !disabled,
       onMoveShouldSetPanResponder: () => !disabled,
       onPanResponderGrant: (event) => updateAt(event.nativeEvent.locationX),
       onPanResponderMove: (event) => updateAt(event.nativeEvent.locationX),
-    }),
-    [disabled, width, min, max, step, value],
-  );
+    });
+  }, [disabled, width, min, max, step, onChange]);
 
   const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
 

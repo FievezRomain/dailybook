@@ -2,25 +2,20 @@ import type { Objectif } from '../../models/Objectif';
 import type { CreateObjectifPayload, UpdateObjectifPayload } from './types';
 
 const doneStates = ['done', 'completed', 'termine', 'terminé', 'true'];
-export const isObjectiveStepDone = (state: string | boolean) => doneStates.includes(String(state).toLowerCase());
-const apiDate = (value: Date) => new Date(value).toISOString().slice(0, 10);
+export const isObjectiveStepDone = (state: string | boolean) => doneStates.includes(String(state).trim().toLowerCase());
+export const objectiveDateKey = (value: Objectif['datefin']) =>
+  typeof value === 'string' ? value.slice(0, 10) : value?.toISOString().slice(0, 10) ?? null;
 
-function localDateKey(value: Date) {
-  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+export function isObjectiveInProgress(objective: Objectif) {
+  return objective.status === 'in_progress';
 }
 
-export function isObjectiveInProgress(objective: Objectif, today = new Date()) {
-  return objective.sousetapes.some((step) => !isObjectiveStepDone(step.state))
-    && apiDate(objective.datefin) >= localDateKey(today);
-}
-
-export function isObjectiveExpired(objective: Objectif, today = new Date()) {
-  return objective.sousetapes.some((step) => !isObjectiveStepDone(step.state))
-    && apiDate(objective.datefin) < localDateKey(today);
+export function isObjectiveExpired(objective: Objectif) {
+  return objective.status === 'expired';
 }
 
 export function objectiveToPayload(objective: Objectif): UpdateObjectifPayload {
-  return { id: objective.id, title: objective.title, datedebut: apiDate(objective.datedebut), datefin: apiDate(objective.datefin), animaux: [...objective.animaux], sousetapes: objective.sousetapes.map((step) => ({ id: step.id, etape: step.etape, state: step.state, order: step.order })) };
+  return { id: objective.id, title: objective.title, datedebut: objectiveDateKey(objective.datedebut), datefin: objectiveDateKey(objective.datefin), animaux: [...objective.animaux], sousetapes: objective.sousetapes.map((step) => ({ id: step.id, etape: step.etape, state: step.state, order: step.order })) };
 }
 
 export function toggleObjectiveStepPayload(objective: Objectif, stepId: number): UpdateObjectifPayload {

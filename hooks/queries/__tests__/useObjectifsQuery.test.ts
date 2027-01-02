@@ -26,7 +26,7 @@ describe('useObjectifsQuery', () => {
 
   it('returns fetched objectifs on success', async () => {
     const objectifs = [createMockObjectif(), createMockObjectif()];
-    mockedGetObjectifs.mockResolvedValue(objectifs as any);
+    mockedGetObjectifs.mockResolvedValue(objectifs);
 
     const { result } = renderHook(() => useObjectifsQuery(), { wrapper: createQueryWrapper() });
 
@@ -47,7 +47,7 @@ describe('useObjectifMutations — create', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
   it('create mutation calls ObjectifService.createObjectif', async () => {
-    mockedCreateObjectif.mockResolvedValue(createMockObjectif() as any);
+    mockedCreateObjectif.mockResolvedValue(createMockObjectif());
     mockedGetObjectifs.mockResolvedValue([]);
 
     const { result } = renderHook(() => useObjectifMutations(), { wrapper: createQueryWrapper() });
@@ -58,9 +58,9 @@ describe('useObjectifMutations — create', () => {
         animaux: [1],
         datedebut: '2025-01-01',
         datefin: '2025-12-31',
-        temporalityobjectif: 'Mensuel',
-        etapes: ['Étape 1'],
-      } as any);
+
+        sousetapes: [{ etape: 'Étape 1', state: false, order: 1 }],
+      });
     });
 
     expect(mockedCreateObjectif).toHaveBeenCalled();
@@ -68,7 +68,7 @@ describe('useObjectifMutations — create', () => {
 
   it('create mutation rolls back on error', async () => {
     const wrapper = createQueryWrapper();
-    mockedGetObjectifs.mockResolvedValue([createMockObjectif()] as any);
+    mockedGetObjectifs.mockResolvedValue([createMockObjectif()]);
     mockedCreateObjectif.mockRejectedValue(new Error('fail'));
 
     const { result: queryResult } = renderHook(() => useObjectifsQuery(), { wrapper });
@@ -79,8 +79,8 @@ describe('useObjectifMutations — create', () => {
     await act(async () => {
       try {
         await mutResult.current.create.mutateAsync({
-          title: 'Fail', animaux: [], datedebut: '', datefin: '', temporalityobjectif: '', etapes: [],
-        } as any);
+          title: 'Fail', animaux: [], datedebut: null, datefin: null, sousetapes: [],
+        });
       } catch {}
     });
 
@@ -92,7 +92,7 @@ describe('useObjectifMutations — remove', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
   it('remove mutation calls ObjectifService.deleteObjectif', async () => {
-    mockedDeleteObjectif.mockResolvedValue(undefined as any);
+    mockedDeleteObjectif.mockResolvedValue(undefined);
     mockedGetObjectifs.mockResolvedValue([]);
 
     const { result } = renderHook(() => useObjectifMutations(), { wrapper: createQueryWrapper() });

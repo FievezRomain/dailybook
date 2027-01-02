@@ -27,7 +27,7 @@ describe('useNotesQuery', () => {
 
   it('returns fetched notes on success', async () => {
     const notes = [createMockNote(), createMockNote()];
-    mockedGetNotes.mockResolvedValue(notes as any);
+    mockedGetNotes.mockResolvedValue(notes);
 
     const { result } = renderHook(() => useNotesQuery(), { wrapper: createQueryWrapper() });
 
@@ -48,7 +48,7 @@ describe('useNoteMutations — create', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
   it('create mutation calls NoteService.createNote', async () => {
-    mockedCreateNote.mockResolvedValue(createMockNote() as any);
+    mockedCreateNote.mockResolvedValue(createMockNote());
     mockedGetNotes.mockResolvedValue([]);
 
     const { result } = renderHook(() => useNoteMutations(), { wrapper: createQueryWrapper() });
@@ -62,9 +62,9 @@ describe('useNoteMutations — create', () => {
 
   it('create mutation adds optimistic item with syncing:true', async () => {
     const wrapper = createQueryWrapper();
-    mockedGetNotes.mockResolvedValue([createMockNote()] as any);
+    mockedGetNotes.mockResolvedValue([createMockNote()]);
 
-    let resolveCreate!: (v: any) => void;
+    let resolveCreate!: (value: Awaited<ReturnType<typeof mockedCreateNote>>) => void;
     mockedCreateNote.mockImplementation(() => new Promise((res) => { resolveCreate = res; }));
 
     const { result: queryResult } = renderHook(() => useNotesQuery(), { wrapper });
@@ -77,16 +77,16 @@ describe('useNoteMutations — create', () => {
     });
 
     await waitFor(() =>
-      expect(queryResult.current.data?.some((n: any) => n.syncing)).toBe(true),
+      expect(queryResult.current.data?.some((n) => n.syncing)).toBe(true),
     );
 
-    resolveCreate(createMockNote({ id: 99 }) as any);
+    resolveCreate(createMockNote({ id: 99 }));
     await waitFor(() => !mutResult.current.create.isPending);
   });
 
   it('create mutation rolls back on error', async () => {
     const wrapper = createQueryWrapper();
-    mockedGetNotes.mockResolvedValue([createMockNote()] as any);
+    mockedGetNotes.mockResolvedValue([createMockNote()]);
     mockedCreateNote.mockRejectedValue(new Error('fail'));
 
     const { result: queryResult } = renderHook(() => useNotesQuery(), { wrapper });
@@ -106,7 +106,7 @@ describe('useNoteMutations — remove', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
   it('remove mutation calls NoteService.deleteNote', async () => {
-    mockedDeleteNote.mockResolvedValue(undefined as any);
+    mockedDeleteNote.mockResolvedValue(undefined);
     mockedGetNotes.mockResolvedValue([]);
 
     const { result } = renderHook(() => useNoteMutations(), { wrapper: createQueryWrapper() });
@@ -125,8 +125,8 @@ describe('useNoteMutations — update', () => {
   it('applies pin state optimistically and sends it to NoteService', async () => {
     const wrapper = createQueryWrapper();
     const note = createMockNote({ id: 7, is_pinned: false });
-    mockedGetNotes.mockResolvedValue([note] as any);
-    let resolveUpdate!: (value: any) => void;
+    mockedGetNotes.mockResolvedValue([note]);
+    let resolveUpdate!: (value: Awaited<ReturnType<typeof mockedUpdateNote>>) => void;
     mockedUpdateNote.mockImplementation(() => new Promise((resolve) => { resolveUpdate = resolve; }));
     const { result: queryResult } = renderHook(() => useNotesQuery(), { wrapper });
     const { result: mutationResult } = renderHook(() => useNoteMutations(), { wrapper });

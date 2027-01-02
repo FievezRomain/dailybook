@@ -27,7 +27,7 @@ describe('useContactForm', () => {
   });
 
   it('submit (create) maps the contact email without sending owner identity', async () => {
-    mockedCreateContact.mockResolvedValue(undefined as any);
+    mockedCreateContact.mockResolvedValue({ id: 1, nom: 'Dupont' });
     const onSuccess = jest.fn();
     const onClose = jest.fn();
 
@@ -47,7 +47,7 @@ describe('useContactForm', () => {
 
   it('submit (modify) calls updateContact', async () => {
     const updated = { id: 5, nom: 'Martin' };
-    mockedUpdateContact.mockResolvedValue(updated as any);
+    mockedUpdateContact.mockResolvedValue(updated);
     const onSuccess = jest.fn();
     const onClose = jest.fn();
 
@@ -62,7 +62,7 @@ describe('useContactForm', () => {
   });
 
   it('sets loading=true during submit then loading=false after', async () => {
-    let resolveCreate!: (v: any) => void;
+    let resolveCreate!: (value: Awaited<ReturnType<typeof mockedCreateContact>>) => void;
     mockedCreateContact.mockImplementation(() => new Promise((res) => { resolveCreate = res; }));
 
     const { result } = renderHook(() => useContactForm('create'), { wrapper: createQueryWrapper() });
@@ -76,7 +76,7 @@ describe('useContactForm', () => {
     await waitFor(() => expect(mockedCreateContact).toHaveBeenCalled());
 
     await act(async () => {
-      resolveCreate(undefined);
+      resolveCreate({ id: 1, nom: 'Test' });
     });
 
     expect(result.current.loading).toBe(false);
