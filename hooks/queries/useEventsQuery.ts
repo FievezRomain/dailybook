@@ -73,8 +73,9 @@ async function applyEventChanges(client: QueryClient, changes: EventChanges) {
   }
   for (const [key, highlights] of client.getQueriesData<AgendaHighlight[]>({ queryKey: HIGHLIGHTS_KEY })) {
     if (highlights?.some(({ source_event_id }) => source_event_id && touched.has(source_event_id))
-      || changes.upserted.some((event) => event.rappelnotification?.toLowerCase() === 'annee'
-        && Number(event.dateevent.slice(0, 4)) + 1 === key[2])) {
+      || changes.upserted.some((event) => event.rappelnotification?.trim().toLowerCase() === 'annee'
+        && ((event.eventtype === 'soins' && (event.idparent || event.frequencevalue))
+          || Number(event.dateevent.slice(0, 4)) + 1 === key[2]))) {
       refreshes.push(client.invalidateQueries({ queryKey: key, exact: true }));
     }
   }

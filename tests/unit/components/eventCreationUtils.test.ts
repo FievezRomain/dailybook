@@ -33,6 +33,21 @@ describe('event creation payload', () => {
     expect(buildEventUpdatePayload({ eventType: 'depense', dateevent: '2026-08-09' }, 14).update_scope).toBe('occurrence');
   });
 
+  it('updates the annual reminder independently from the pre-event reminder', () => {
+    const form = eventToWizardForm({
+      id: 14, eventtype: 'rdv', dateevent: '2026-08-09', optionnotification: '1 heure avant',
+    } as Event);
+
+    expect(form).toMatchObject({ notif: 'JourJ', optionnotif: '1h' });
+    const annualChange = buildEventUpdatePayload({ ...form, rappelnotification: 'Annee' }, 14);
+    expect(annualChange).toMatchObject({ rappelnotification: 'Annee', preserve_reminder: true });
+    expect(annualChange).not.toHaveProperty('notif');
+
+    const preEventChange = buildEventUpdatePayload({ ...form, notif: undefined, preEventReminderChanged: true }, 14);
+    expect(preEventChange).toMatchObject({ notif: null });
+    expect(preEventChange).not.toHaveProperty('rappelnotification');
+  });
+
   it('sends the final persisted document list and excludes pending local files on update', () => {
     expect(buildEventUpdatePayload({
       eventType: 'soins',

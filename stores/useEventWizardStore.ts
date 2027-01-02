@@ -8,8 +8,10 @@ export interface EventWizardFormData {
   lieu?: string;
   heuredebutevent?: string;
   commentaire?: string;
+  originalComment?: string;
   notif?: string;
   optionnotif?: string;
+  preEventReminderChanged?: boolean;
   shared_groups?: number[];
   documents?: EventWizardDocument[];
   state?: string;
@@ -17,7 +19,7 @@ export interface EventWizardFormData {
   idparent?: number;
   frequencetype?: string;
   frequencevalue?: string;
-  rappelnotification?: string;
+  rappelnotification?: string | null;
   [key: string]: unknown;
 }
 

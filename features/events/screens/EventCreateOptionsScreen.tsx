@@ -10,7 +10,7 @@ import { useAppTheme } from '../../../theme/useAppTheme';
 import { Banner, Button, FormSheet, LinearProgress, Select, SelectionModal, Switch } from '../../../shared/components/ui';
 import { AppErrorCode } from '../../../types/AppErrorCode';
 import { parseApiError } from '../../../utils/errorParser';
-import { buildEventCreationPayload, buildEventUpdatePayload, formatEventCreationSummary, getEventTextLimitError, getReminderLabel, getSelectedAnimalNames, reminderOptions } from '../eventCreationUtils';
+import { buildEventCreationPayload, buildEventUpdatePayload, formatEventCreationSummary, getEventFrequency, getEventTextLimitError, getReminderLabel, getSelectedAnimalNames, isAnnualEventReminder, reminderOptions, supportsAnnualEventReminder } from '../eventCreationUtils';
 import { getEligibleEventGroups } from '../eventGroupSharing';
 import { uploadPendingEventDocuments } from '../eventDocumentUpload';
 
@@ -30,6 +30,7 @@ export function EventCreateOptionsScreen({ onBack, onCreated, eventId, onClose =
   const { colors } = useAppTheme();
   const form = useEventWizardStore((state) => state.formData);
   const setField = useEventWizardStore((state) => state.setField);
+  const setFormData = useEventWizardStore((state) => state.setFormData);
   const animals = useAnimalsQuery().data ?? [];
   const groupsQuery = useGroupsQuery();
   const mutations = useEventMutations({ haptics: false });
@@ -43,6 +44,9 @@ export function EventCreateOptionsScreen({ onBack, onCreated, eventId, onClose =
   const names = getSelectedAnimalNames(form.animaux ?? [], animals);
   const editing = eventId !== undefined;
   const editScope = form.updateScope as 'occurrence' | 'following' | 'series' | undefined;
+  const canEditAnnualReminder = supportsAnnualEventReminder(form.eventType) && (!editScope || editScope === 'series');
+  const annualReminderEnabled = isAnnualEventReminder(form.rappelnotification);
+  const hasRecurringCare = form.eventType === 'soins' && getEventFrequency(form.eventType, form.frequencevalue) !== 'none';
   const selectedAnimalIds = form.animaux ?? [];
   const eligibleGroups = getEligibleEventGroups(groupsQuery.data ?? [], selectedAnimalIds);
   const selectedGroupIds = (form.shared_groups ?? []).map(String);
@@ -54,7 +58,7 @@ export function EventCreateOptionsScreen({ onBack, onCreated, eventId, onClose =
 
   const save = async () => {
     if (saving) return;
-    const textLimitError = getEventTextLimitError(form);
+    const textLimitError = getEventTextLimitError(form, editing);
     if (textLimitError) {
       setErrorMessage(textLimitError);
       return;
@@ -107,12 +111,15 @@ export function EventCreateOptionsScreen({ onBack, onCreated, eventId, onClose =
     >
       <LinearProgress current={editScope === 'series' ? 3 : editScope ? 2 : 4} total={editScope === 'series' ? 3 : editScope ? 2 : 4} label={editScope === 'series' ? 'Étape 3 sur 3' : editScope ? 'Étape 2 sur 2' : 'Étape 4 sur 4'} />
       {errorMessage ? <Banner tone="error" title="Enregistrement impossible" message={errorMessage} blocking /> : null}
-      {editScope ? null : <View style={{ marginTop: spacing.lg }}><OptionRow title="Rappel" description="Recevoir une notification avant l’événement" value={reminderEnabled} onChange={(value) => { setField('notif', value ? 'JourJ' : undefined); if (value && !form.optionnotif) setField('optionnotif', '30m'); }} /></View>}
+      {editScope ? null : <View style={{ marginTop: spacing.lg }}><OptionRow title="Rappel" description="Recevoir une notification avant l’événement" value={reminderEnabled} onChange={(value) => setFormData({
+        notif: value ? 'JourJ' : undefined, optionnotif: form.optionnotif ?? '30m', preEventReminderChanged: true,
+      })} /></View>}
       {!editScope && reminderEnabled ? <Select label="Quand ?" placeholder="Choisir un délai" value={getReminderLabel(selectedReminder)} helperText="Modifiable à tout moment" onPress={() => setReminderOpen(true)} /> : null}
+      {canEditAnnualReminder ? <OptionRow title="Me rappeler dans un an" description={hasRecurringCare ? 'Un seul rappel, un an après la première occurrence.' : 'Recevoir une notification un an après la date de l’événement.'} value={annualReminderEnabled} onChange={(value) => setField('rappelnotification', value ? 'Annee' : null)} /> : null}
       {editScope === 'occurrence' || editScope === 'following' ? null : eligibleGroups.length ? <Select label="Partager avec des groupes" placeholder="Choisir les groupes" value={eligibleGroups.filter((group) => selectedGroupIds.includes(String(group.id))).map((group) => group.name).join(', ')} helperText="Tous les animaux de l’événement doivent être acceptés dans le groupe" onPress={() => setGroupsOpen(true)} /> : <Banner tone="info" title="Aucun groupe compatible" message="Le partage devient disponible lorsqu’un groupe actif contient tous les animaux associés à l’événement." />}
       <View accessibilityRole="summary" accessibilityLabel="Résumé de l’événement" style={{ minHeight: 154, gap: spacing.sm, padding: spacing.md, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.backgroundPaper }}><Text style={{ color: colors.textPrimary, fontFamily: typography.fonts.semiBold, fontSize: typography.sizes.lg, lineHeight: 24 }}>Résumé</Text><Text style={{ color: colors.textPrimary, fontFamily: typography.fonts.regular, fontSize: typography.sizes.control, lineHeight: 20 }}>{formatEventCreationSummary(form)}</Text><Text style={{ color: colors.textSecondary, fontFamily: typography.fonts.regular, fontSize: typography.sizes.control, lineHeight: 20 }}>{names.join(' et ')}{reminderEnabled ? ` · Rappel ${getReminderLabel(selectedReminder).toLocaleLowerCase('fr-FR')}` : ' · Sans rappel'}</Text></View>
     </FormSheet>
     <SelectionModal open={groupsOpen} title="Partager avec des groupes" options={eligibleGroups.map((group) => ({ id: String(group.id), label: group.name }))} selectedIds={selectedGroupIds} mode="multi" onChange={(ids) => setField('shared_groups', ids.map(Number))} onConfirm={() => setGroupsOpen(false)} onClose={() => setGroupsOpen(false)} />
-    <SelectionModal open={reminderOpen} title="Quand recevoir le rappel ?" options={reminderOptions} selectedIds={[selectedReminder]} onChange={(ids) => setField('optionnotif', ids[0])} onConfirm={() => setReminderOpen(false)} onClose={() => setReminderOpen(false)} />
+    <SelectionModal open={reminderOpen} title="Quand recevoir le rappel ?" options={reminderOptions} selectedIds={[selectedReminder]} onChange={(ids) => setFormData({ optionnotif: ids[0], preEventReminderChanged: true })} onConfirm={() => setReminderOpen(false)} onClose={() => setReminderOpen(false)} />
   </>;
 }
