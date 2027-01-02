@@ -23,7 +23,7 @@ export function useEventForm(actionType: string, event: Record<string, unknown> 
     try {
       if (actionType === 'modify') {
         const response = await updateEvent(String(data.id), data as unknown as UpdateEventPayload);
-        onSuccess?.(response);
+        onSuccess?.(response.upserted.find((item) => item.id === response.event_id));
       } else {
         await createEvent(data as unknown as CreateEventPayload);
         onSuccess?.();

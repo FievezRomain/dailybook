@@ -20,6 +20,7 @@ type BaseEvent = {
   id: number;
   nom: string;
   dateevent: string;
+  calendar_end?: string | null;
   animaux: number[];
   eventtype: string;
   heuredebutevent?: string;
@@ -96,3 +97,11 @@ export type Event =
   | SoinsEvent
   | DepenseEvent
   | AutreEvent;
+
+export type EventPeriod = { start: string; end: string };
+
+export type EventChanges = {
+  event_id: number;
+  upserted: Event[];
+  removed_ids: number[];
+};

@@ -2,6 +2,7 @@
 import { renderHook, act } from '@testing-library/react';
 import { useEventForm } from '../useEventForm';
 import * as EventService from '../../../../services/api/EventService';
+import { createMockEvent, eventChanges } from '../../../../tests/factories/event.factory';
 
 jest.mock('../../../../services/api/EventService', () => ({
   createEvent: jest.fn(),
@@ -26,7 +27,7 @@ describe('useEventForm', () => {
   });
 
   it('submit (create) calls createEvent with form data', async () => {
-    mockedCreateEvent.mockResolvedValue({ id: 1, nom: 'Balade', dateevent: '2026-12-30', animaux: [], eventtype: 'balade' });
+    mockedCreateEvent.mockResolvedValue(eventChanges(createMockEvent()));
     const onSuccess = jest.fn();
     const onClose = jest.fn();
 
@@ -46,7 +47,7 @@ describe('useEventForm', () => {
 
   it('submit (modify) calls updateEvent with id and data', async () => {
     const updated = { id: 42, nom: 'Sortie modifiée', eventtype: 'balade' as const, dateevent: '2026-12-30', animaux: [] };
-    mockedUpdateEvent.mockResolvedValue(updated);
+    mockedUpdateEvent.mockResolvedValue(eventChanges(updated));
     const onSuccess = jest.fn();
     const onClose = jest.fn();
 
@@ -75,7 +76,7 @@ describe('useEventForm', () => {
     expect(result.current.loading).toBe(true);
 
     await act(async () => {
-      resolveCreate({ id: 1, nom: 'Balade', dateevent: '2026-12-30', animaux: [], eventtype: 'balade' });
+      resolveCreate(eventChanges(createMockEvent()));
     });
 
     expect(result.current.loading).toBe(false);

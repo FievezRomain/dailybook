@@ -6,6 +6,7 @@ import * as EventService from '../../../services/api/EventService';
 import * as GroupService from '../../../services/api/GroupService';
 import * as ObjectifService from '../../../services/api/ObjectifService';
 import * as WishService from '../../../services/api/WishService';
+import { eventChanges } from '../../../tests/factories/event.factory';
 import { createMockAnimal } from '../../../tests/factories/animal.factory';
 import { createQueryTestClient, createQueryWrapper } from '../../../tests/utils/queryWrapper';
 import { ANIMALS_KEY, useAnimalBodyPicturesQuery, useAnimalHistoryQuery, useAnimalMutations } from '../useAnimalsQuery';
@@ -121,58 +122,69 @@ it('annule une mutation de groupe refusée et conserve les autres groupes', asyn
   haptics.mockResolvedValue(undefined);
 });
 
-it.each([true, false])('teste la modification complète et le retour arrière des événements (haptique %s)', async (enabled) => {
+it.each([true, false])('applique les événements confirmés et préserve le cache en cas d’erreur (haptique %s)', async (enabled) => {
   const client = createQueryTestClient();
-  client.setQueryData(EVENTS_KEY, [event, eventOther]);
+  const dayKey = [...EVENTS_KEY, 'list', { dateFrom: '2026-04-04', dateTo: '2026-04-04' }];
+  const otherKey = [...EVENTS_KEY, 'list', { dateFrom: '2026-04-06', dateTo: '2026-04-06' }];
+  const longWalk = { ...event, calendar_end: '2026-04-07' };
+  const unrelated = { ...eventOther, dateevent: '2026-04-06' };
+  client.setQueryData(dayKey, [longWalk]);
+  client.setQueryData(otherKey, [unrelated, longWalk]);
   const body = { ...eventPayload, id: 5, nom: 'Nouvelle balade', update_scope: 'following' as const };
-  events.updateEvent.mockImplementationOnce(async () => {
-    expect(client.getQueryData(EVENTS_KEY)).toEqual([{ ...event, ...body, syncing: true }, eventOther]);
-    throw offline;
-  }).mockResolvedValueOnce(event);
-  events.createEvent.mockRejectedValueOnce(offline).mockResolvedValueOnce(event);
+  const updated = { ...event, nom: body.nom, calendar_end: '2026-04-05' };
+  events.updateEvent.mockRejectedValueOnce(offline).mockResolvedValueOnce(eventChanges(updated));
+  events.createEvent.mockRejectedValueOnce(offline);
   const { result } = renderHook(() => useEventMutations({ haptics: enabled }), { wrapper: createQueryWrapper(client) });
   const update = () => result.current.update.mutateAsync({ id: '5', body });
 
   await act(async () => { await expect(update()).rejects.toBe(offline); });
   await act(async () => { await expect(result.current.create.mutateAsync(eventPayload)).rejects.toBe(offline); });
-  expect(client.getQueryData(EVENTS_KEY)).toEqual([event, eventOther]);
-  await act(async () => { await update(); await result.current.create.mutateAsync(eventPayload); });
+  expect(client.getQueryData(otherKey)).toEqual([unrelated, longWalk]);
+  await act(async () => { await update(); });
   expect(events.updateEvent).toHaveBeenLastCalledWith('5', body);
-  expect(client.getQueryState(EVENTS_KEY)?.isInvalidated).toBe(true);
-  expect(haptics).toHaveBeenCalledTimes(enabled ? 4 : 0);
+  expect(client.getQueryData(dayKey)).toEqual([updated]);
+  expect(client.getQueryData(otherKey)).toEqual([unrelated]);
+  expect(events.getEvents).not.toHaveBeenCalled();
+  expect(haptics).toHaveBeenCalledTimes(enabled ? 3 : 0);
 });
 
 it('préserve les autres événements, transmet la portée de série et réconcilie la mise à jour partielle', async () => {
   const client = createQueryTestClient();
-  client.setQueryData(EVENTS_KEY, [event, eventOther]);
-  events.patchEvent.mockRejectedValueOnce(offline).mockResolvedValueOnce({ ...event, state: 'completed', is_completed: true });
-  events.deleteEvent.mockRejectedValueOnce(offline).mockResolvedValueOnce(undefined);
+  const key = [...EVENTS_KEY, 'list', {}];
+  client.setQueryData(key, [event, eventOther]);
+  const completed = { ...event, state: 'completed', is_completed: true };
+  events.patchEvent.mockRejectedValueOnce(offline).mockResolvedValueOnce(eventChanges(completed));
+  events.deleteEvent.mockRejectedValueOnce(offline).mockResolvedValueOnce({ event_id: 5, upserted: [], removed_ids: [5] });
   const { result } = renderHook(useEventMutations, { wrapper: createQueryWrapper(client) });
   const patch = () => result.current.patch.mutateAsync({ id: '5', body: { state: 'completed' } });
   const remove = () => result.current.remove.mutateAsync({ id: '5', scope: 'series' });
 
   await act(async () => { await expect(patch()).rejects.toBe(offline); await expect(remove()).rejects.toBe(offline); });
-  expect(client.getQueryData(EVENTS_KEY)).toEqual([event, eventOther]);
+  expect(client.getQueryData(key)).toEqual([event, eventOther]);
   await act(async () => { await patch(); });
-  expect(client.getQueryData(EVENTS_KEY)).toEqual([{ ...event, state: 'completed', is_completed: true, syncing: false }, eventOther]);
+  expect(client.getQueryData(key)).toEqual([eventOther, completed]);
   await act(async () => { await remove(); });
+  expect(client.getQueryData(key)).toEqual([eventOther]);
   expect(events.deleteEvent).toHaveBeenLastCalledWith('5', 'series');
 });
 
-it('actualise l’agenda quand une pièce jointe est ajoutée ou retirée', async () => {
+it('relit uniquement l’événement quand une pièce jointe est ajoutée ou retirée', async () => {
   const client = createQueryTestClient();
+  const key = [...EVENTS_KEY, 'list', {}];
+  client.setQueryData(key, [event]);
   events.getAgendaHighlights.mockResolvedValue([]);
-  events.attachEventDocument.mockResolvedValue(undefined);
+  events.getEvent.mockResolvedValueOnce({ ...event, documents: [{ name: 'rapport.pdf' }] }).mockResolvedValueOnce(event);
   events.deleteEventDocument.mockResolvedValue(undefined);
   const { result } = renderHook(() => ({ changes: useEventMutations(), highlights: useAgendaHighlightsQuery(2026) }), { wrapper: createQueryWrapper(client) });
   await waitFor(() => expect(result.current.highlights.isSuccess).toBe(true));
   expect(events.getAgendaHighlights).toHaveBeenLastCalledWith(2026);
-  const attachment = { eventId: '5', filename: 'rapport.pdf' };
-  await act(async () => { await result.current.changes.attachDocument.mutateAsync(attachment); });
-  expect(events.attachEventDocument).toHaveBeenCalledWith('5', 'rapport.pdf');
-  await act(async () => { await result.current.changes.deleteDocument.mutateAsync(attachment); });
+  await act(async () => { await result.current.changes.refreshEvent(5); });
+  expect(client.getQueryData(key)).toEqual([{ ...event, documents: [{ name: 'rapport.pdf' }] }]);
+  await act(async () => { await result.current.changes.deleteDocument.mutateAsync({ eventId: '5', filename: 'rapport.pdf' }); });
   expect(events.deleteEventDocument).toHaveBeenCalledWith('5', 'rapport.pdf');
-  await waitFor(() => expect(events.getAgendaHighlights).toHaveBeenCalledTimes(3));
+  expect(client.getQueryData(key)).toEqual([event]);
+  expect(events.getEvent).toHaveBeenNthCalledWith(2, 5);
+  expect(events.getAgendaHighlights).toHaveBeenCalledTimes(1);
 });
 
 it('met à jour une seule sous-étape et annule ce changement lorsque le serveur le refuse', async () => {

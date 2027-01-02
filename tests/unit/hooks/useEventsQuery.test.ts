@@ -63,7 +63,7 @@ describe('useEventMutations', () => {
 
   it('create mutation calls EventService.createEvent', async () => {
     const mockEvent = { id: 1, nom: 'Test' } as any;
-    mockedCreateEvent.mockResolvedValue(mockEvent);
+    mockedCreateEvent.mockResolvedValue({ event_id: 1, upserted: [mockEvent], removed_ids: [] });
     mockedGetEvents.mockResolvedValue([]);
 
     const { result } = renderHook(() => useEventMutations(), { wrapper: createWrapper() });
@@ -76,7 +76,7 @@ describe('useEventMutations', () => {
   });
 
   it('remove mutation calls EventService.deleteEvent', async () => {
-    mockedDeleteEvent.mockResolvedValue(undefined);
+    mockedDeleteEvent.mockResolvedValue({ event_id: 42, upserted: [], removed_ids: [42] });
     mockedGetEvents.mockResolvedValue([]);
 
     const { result } = renderHook(() => useEventMutations(), { wrapper: createWrapper() });

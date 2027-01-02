@@ -3,7 +3,7 @@ import { renderHook, waitFor, act } from '@testing-library/react';
 import { useEventsQuery, useHomeEventsQuery, useEventMutations, EVENTS_KEY } from '../useEventsQuery';
 import * as EventService from '../../../services/api/EventService';
 import { createQueryWrapper } from '../../../tests/utils/queryWrapper';
-import { createMockEvent, createMockBaladeEvent } from '../../../tests/factories/event.factory';
+import { createMockEvent, createMockBaladeEvent, eventChanges } from '../../../tests/factories/event.factory';
 
 jest.mock('../../../services/api/EventService');
 jest.mock('../../../services/api/FileService', () => ({ FileService: {}, fileDownloadKey: jest.fn() }));
@@ -20,13 +20,13 @@ describe('useEventsQuery', () => {
   });
 
   it('charges only the supplied home window', async () => {
-    const getHomeEvents = jest.mocked(EventService.getHomeEvents);
-    getHomeEvents.mockResolvedValue([createMockEvent()]);
+    mockedGetEvents.mockResolvedValue([createMockEvent()]);
     const { result } = renderHook(() => useHomeEventsQuery('2026-12-30', '2027-01-06'), { wrapper: createQueryWrapper() });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(getHomeEvents).toHaveBeenCalledWith('2026-12-30', '2027-01-06');
-    expect(mockedGetEvents).not.toHaveBeenCalled();
+    expect(mockedGetEvents).toHaveBeenCalledWith(
+      { dateFrom: '2026-12-30', dateTo: '2027-01-06', includeOverdueOpen: true }, expect.any(AbortSignal),
+    );
   });
 
   it('returns undefined data initially', () => {
@@ -59,7 +59,7 @@ describe('useEventMutations — create', () => {
 
   it('create mutation calls EventService.createEvent', async () => {
     const event = createMockEvent();
-    mockedCreateEvent.mockResolvedValue(event);
+    mockedCreateEvent.mockResolvedValue(eventChanges(event));
     mockedGetEvents.mockResolvedValue([]);
 
     const { result } = renderHook(() => useEventMutations(), { wrapper: createQueryWrapper() });
@@ -71,30 +71,23 @@ describe('useEventMutations — create', () => {
     expect(mockedCreateEvent).toHaveBeenCalledWith({ nom: 'Balade', animaux: [1], eventtype: 'balade', dateevent: '2026-12-30' });
   });
 
-  it('create mutation optimistically adds item with syncing:true', async () => {
+  it('ajoute au cache l’événement confirmé sans relire la liste', async () => {
     const wrapper = createQueryWrapper();
     mockedGetEvents.mockResolvedValue([createMockEvent()]);
 
-    let resolveCreate!: (value: Awaited<ReturnType<typeof mockedCreateEvent>>) => void;
-    mockedCreateEvent.mockImplementation(
-      () => new Promise((res) => { resolveCreate = res; }),
-    );
+    const saved = createMockEvent({ id: 99 });
+    mockedCreateEvent.mockResolvedValue(eventChanges(saved));
 
-    const { result: queryResult } = renderHook(() => useEventsQuery(), { wrapper });
+    const { result: queryResult } = renderHook(() => useEventsQuery().data, { wrapper });
     const { result: mutResult } = renderHook(() => useEventMutations(), { wrapper });
 
-    await waitFor(() => expect(queryResult.current.isSuccess).toBe(true));
+    await waitFor(() => expect(queryResult.current).toHaveLength(1));
 
-    act(() => {
-      mutResult.current.create.mutate({ nom: 'Optimiste', animaux: [1], eventtype: 'balade', dateevent: '2026-12-30' });
+    await act(async () => {
+      await mutResult.current.create.mutateAsync({ nom: 'Balade', animaux: [1], eventtype: 'balade', dateevent: '2026-12-30' });
     });
-
-    await waitFor(() =>
-      expect(queryResult.current.data?.some((e) => e.syncing)).toBe(true),
-    );
-
-    resolveCreate(createMockEvent({ id: 99 }));
-    await waitFor(() => !mutResult.current.create.isPending);
+    await waitFor(() => expect(queryResult.current).toContainEqual(saved));
+    expect(mockedGetEvents).toHaveBeenCalledTimes(1);
   });
 
   it('create mutation rolls back on error', async () => {
@@ -121,7 +114,7 @@ describe('useEventMutations — remove', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
   it('remove mutation calls EventService.deleteEvent', async () => {
-    mockedDeleteEvent.mockResolvedValue(undefined);
+    mockedDeleteEvent.mockResolvedValue({ event_id: 1, upserted: [], removed_ids: [1] });
     mockedGetEvents.mockResolvedValue([]);
 
     const { result } = renderHook(() => useEventMutations(), { wrapper: createQueryWrapper() });
