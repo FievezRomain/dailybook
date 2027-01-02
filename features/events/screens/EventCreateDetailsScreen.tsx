@@ -8,6 +8,7 @@ import { canContinueEventDetails, getEventDetailsConfig, type EventDetailFieldCo
 import { EVENT_TEXT_LIMITS, getEventFrequency, getRecurrenceLabel, isPastEventDate, recurrenceOptions, supportsEventRecurrence } from '../eventCreationUtils';
 import { EXPENSE_CATEGORY_LIST } from '../constants';
 import { EventDocumentsField } from '../components/EventDocumentsField';
+import { STORAGE_TEXT_LIMITS } from '../../../business/validators/storageLimits';
 
 const expenseCategoryOptions = EXPENSE_CATEGORY_LIST.map(({ id, title }) => ({ id, label: title }));
 const eventStateOptions = [{ value: 'pending', label: 'À faire' }, { value: 'completed', label: 'Terminé' }] as const;
@@ -79,7 +80,7 @@ export function EventCreateDetailsScreen({ onBack, onContinue, onClose = onBack,
       {editScope === 'series' ? null : <DateTimeField kind="time" label={formData.eventType === 'balade' ? 'Heure de début' : 'Heure'} placeholder="Choisir une heure" value={formatTime(formData.heuredebutevent)} helperText="Facultatif" onPress={() => openTime('heuredebutevent')} />}
       {visibleFields.map(renderField)}
       {recurrentType && editScope !== 'occurrence' ? <Select label="Répétition" placeholder="Choisir une fréquence" value={getRecurrenceLabel(recurrence)} helperText={recurrence === 'none' ? 'Facultatif' : 'Jusqu’à la date de fin'} errorMessage={showErrors && recurrence !== 'none' && !recurrenceEnd ? 'Choisissez une date de fin.' : showErrors && recurrence !== 'none' && recurrenceEnd && formData.dateevent && recurrenceEnd < formData.dateevent ? 'La date de fin doit suivre la date de début.' : undefined} onPress={() => setRecurrenceOpen(true)} /> : null}
-      {editScope && editScope !== 'occurrence' ? null : <TextArea label="Description" placeholder="Ajoutez les informations utiles…" value={formData.commentaire ?? ''} helperText={`${formData.commentaire?.length ?? 0}/500`} maxLength={500} onChangeText={(value) => setField('commentaire', value)} />}
+      {editScope && editScope !== 'occurrence' ? null : <TextArea label="Description" placeholder="Ajoutez les informations utiles…" value={formData.commentaire ?? ''} helperText={`${formData.commentaire?.length ?? 0}/${STORAGE_TEXT_LIMITS.eventComment}`} maxLength={Math.max(STORAGE_TEXT_LIMITS.eventComment, formData.originalComment?.length ?? 0)} onChangeText={(value) => setField('commentaire', value)} />}
       {formData.eventType === 'soins' || formData.eventType === 'rdv' ? <>
         <View style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
           <Text style={{ flex: 1, color: colors.textPrimary, fontFamily: typography.fonts.regular, fontSize: typography.sizes.control, lineHeight: typography.lineHeights.normal }}>Afficher dans le dossier médical</Text>

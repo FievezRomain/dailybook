@@ -23,7 +23,11 @@ export const EVENT_TEXT_LIMITS: Partial<Record<Extract<keyof EventWizardFormData
   frequencevalue: STORAGE_TEXT_LIMITS.eventState,
 };
 
-export function getEventTextLimitError(form: EventWizardFormData) {
+export function getEventTextLimitError(form: EventWizardFormData, editing = false) {
+  const comment = form.commentaire ?? '';
+  if ((!editing || comment !== (form.originalComment ?? '')) && comment.length > STORAGE_TEXT_LIMITS.eventComment) {
+    return `Le commentaire ne peut pas dépasser ${STORAGE_TEXT_LIMITS.eventComment} caractères.`;
+  }
   const invalid = Object.entries(EVENT_TEXT_LIMITS).find(([key, maximum]) => {
     const value = form[key as keyof EventWizardFormData];
     return typeof maximum === 'number' && typeof value === 'string' && value.trim().length > maximum;
@@ -47,6 +51,14 @@ export const recurrenceOptions = [
 
 export function supportsEventRecurrence(eventType?: string) {
   return eventType === 'soins' || eventType === 'balade';
+}
+
+export function supportsAnnualEventReminder(eventType?: string) {
+  return eventType === 'rdv' || eventType === 'soins';
+}
+
+export function isAnnualEventReminder(value?: string | null) {
+  return value?.trim().toLowerCase() === 'annee';
 }
 
 export function getEventFrequency(eventType?: string, value?: string) {
@@ -120,8 +132,12 @@ export function buildEventCreationPayload(form: EventWizardFormData): CreateEven
     ...(eventtype === 'soins' || eventtype === 'rdv' ? { todisplay: form.todisplay ?? true } : {}),
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   };
-  const stringFields = ['lieu', 'heuredebutevent', 'commentaire', 'traitement', 'datefinsoins', 'specialiste', 'discipline', 'epreuve', 'dossart', 'placement', 'categoriedepense', 'heuredebutbalade', 'datefinbalade', 'heurefinbalade', 'rappelnotification'] as const;
+  const stringFields = ['lieu', 'heuredebutevent', 'commentaire', 'traitement', 'datefinsoins', 'specialiste', 'discipline', 'epreuve', 'dossart', 'placement', 'categoriedepense', 'heuredebutbalade', 'datefinbalade', 'heurefinbalade'] as const;
   stringFields.forEach((key) => { const value = form[key]; if (typeof value === 'string' && value.trim()) Object.assign(payload, { [key]: value.trim() }); });
+  if (supportsAnnualEventReminder(eventtype) && (!form.updateScope || form.updateScope === 'series')) {
+    if (isAnnualEventReminder(form.rappelnotification)) payload.rappelnotification = 'Annee';
+    else if (form.rappelnotification === null) payload.rappelnotification = null;
+  }
   if (form.depense !== undefined && form.depense !== '') { const amount = Number(String(form.depense).replace(',', '.')); if (Number.isFinite(amount)) payload.depense = amount; }
   if (form.note !== undefined && form.note !== '') { const note = Number(String(form.note).replace(',', '.')); if (Number.isFinite(note)) payload.note = note; }
   if (form.notif) { payload.notif = 'JourJ'; payload.optionnotif = getReminderLabel(form.optionnotif); }
@@ -140,16 +156,25 @@ export function buildEventCreationPayload(form: EventWizardFormData): CreateEven
 }
 
 export function buildEventUpdatePayload(form: EventWizardFormData, eventId: number): UpdateEventPayload {
-  const payload = buildEventCreationPayload(form);
+  const { commentaire: _comment, notif, optionnotif, ...payload } = buildEventCreationPayload(form);
+  const nextComment = form.commentaire ?? '';
+  const commentaire = nextComment === (form.originalComment ?? '') ? undefined : nextComment.trim() || null;
   const documents = (form.documents ?? []).filter((document) => !document.localUri).map((document) => document.name);
-  return { ...payload, documents, state: form.state ?? 'pending', id: eventId, update_scope: (form.updateScope ?? 'occurrence') as UpdateEventPayload['update_scope'] };
+  const reminder = form.preEventReminderChanged ? { notif: notif ?? null, optionnotif } : { preserve_reminder: true };
+  return { ...payload, ...reminder, commentaire, documents, state: form.state ?? 'pending', id: eventId, update_scope: (form.updateScope ?? 'occurrence') as UpdateEventPayload['update_scope'] };
 }
 
 export function eventToWizardForm(event: Event): EventWizardFormData {
   const source = event as Event & Record<string, unknown>;
   const fields = ['nom', 'dateevent', 'animaux', 'lieu', 'heuredebutevent', 'commentaire', 'notif', 'optionnotif', 'shared_groups', 'documents', 'traitement', 'datefinsoins', 'specialiste', 'discipline', 'note', 'epreuve', 'dossart', 'placement', 'depense', 'categoriedepense', 'heuredebutbalade', 'datefinbalade', 'heurefinbalade', 'state', 'todisplay', 'idparent', 'rappelnotification'] as const;
-  const form: EventWizardFormData = { eventType: event.eventtype };
+  const form: EventWizardFormData = { eventType: event.eventtype, originalComment: event.commentaire ?? '' };
   fields.forEach((key) => { if (source[key] !== undefined && source[key] !== null) Object.assign(form, { [key]: source[key] }); });
+  const savedDelay = event.optionnotification?.trim().toLowerCase();
+  const reminder = reminderOptions.find(({ id, label }) => id === savedDelay || label.toLowerCase() === savedDelay);
+  if (reminder) {
+    form.notif = 'JourJ';
+    form.optionnotif = reminder.id;
+  }
   if (supportsEventRecurrence(event.eventtype)) {
     if (event.frequencetype) form.frequencetype = event.frequencetype;
     if (event.frequencevalue) form.frequencevalue = event.frequencevalue;
@@ -160,7 +185,10 @@ export function eventToWizardForm(event: Event): EventWizardFormData {
 }
 
 export function eventToDuplicateWizardForm(event: Event): EventWizardFormData {
-  const { state: _state, idparent: _idparent, shared_groups: _sharedGroups, ...copy } = eventToWizardForm(event);
+  const {
+    state: _state, idparent: _idparent, shared_groups: _sharedGroups,
+    originalComment: _originalComment, rappelnotification: _annualReminder, notif: _notif, optionnotif: _optionnotif, ...copy
+  } = eventToWizardForm(event);
   const originalName = event.nom?.trim();
   if (!originalName) return { ...copy, nom: undefined, state: 'pending' };
 
